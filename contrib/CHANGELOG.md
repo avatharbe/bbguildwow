@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.2.0 (unreleased)
+  - [CHG] Removed unused image files: the Fireworks working copies `wow_demon_hunter.fw.png` / `.fw2.png` in `roster_classes/`, and `race_images/wow_pandaren_male.jpg` (the race image is always loaded as `.png`, and `wow_pandaren_male.png` is the one in use) (avatharbe/bbguild#391)
+
 ## 2.1.1 22/09/2026
   - [FIX] Guild sync crashed with "Data too long for column 'news_source_key'" whenever a Battle.net activity type string (e.g. `CHARACTER_ACHIEVEMENT`) pushed the guild-activity dedup key past the original `VARCHAR(64)` (#387). Migration `v211/widen_news_source_key` widens `bb_news.news_source_key` to `VARCHAR(191)`.
   - [FIX] Equipment sync never marked a genuine 404 as unavailable, so it kept re-polling the same missing character indefinitely. `wow_api::sync_one_equipment()` now writes the same 404-sentinel already used for specs/portraits.
