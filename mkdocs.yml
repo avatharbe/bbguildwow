@@ -40,6 +40,7 @@ nav:
   - Changelog: CHANGELOG.md
 
 exclude_docs: |
+  bbguildwow.json
   cleanup.sql
   wowkeys.txt
   armory screenshots/
