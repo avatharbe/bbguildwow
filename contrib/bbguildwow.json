@@ -1,0 +1,20 @@
+{
+   "unstable": {
+      "3.3": {
+         "current": "2.1.1",
+         "download": "https://github.com/avatharbe/bbguildwow/releases/tag/v2.1.1",
+         "announcement": "https://www.avathar.be/forum/viewtopic.php?t=4660",
+         "eol": null,
+         "security": false
+      }
+   },
+   "stable": {
+      "3.3": {
+         "current": "2.1.1",
+         "download": "https://github.com/avatharbe/bbguildwow/releases/tag/v2.1.1",
+         "announcement": "https://www.avathar.be/forum/viewtopic.php?t=4660",
+         "eol": null,
+         "security": false
+      }
+   }
+}

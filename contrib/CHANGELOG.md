@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2.2.0 (unreleased)
+  - [CHG] The version check reads `contrib/bbguildwow.json` from this repository on GitHub instead of avathar.be; the file is updated in each release commit
   - [CHG] Removed unused image files: the Fireworks working copies `wow_demon_hunter.fw.png` / `.fw2.png` in `roster_classes/`, and `race_images/wow_pandaren_male.jpg` (the race image is always loaded as `.png`, and `wow_pandaren_male.png` is the one in use) (avatharbe/bbguild#391)
 
 ## 2.1.1 22/09/2026

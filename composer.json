@@ -28,8 +28,8 @@
             "avathar/bbguild": ">=2.1.0"
         },
         "version-check": {
-            "host": "www.avathar.be",
-            "directory": "/versioncheck",
+            "host": "raw.githubusercontent.com",
+            "directory": "/avatharbe/bbguildwow/main/contrib",
             "filename": "bbguildwow.json",
             "ssl": true
         }
