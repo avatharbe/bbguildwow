@@ -77,6 +77,20 @@ services:
         tags:
             - { name: event.listener }
 
+    avathar.bbguildwow.main_character_listener:
+        class: avathar\bbguildwow\event\main_character_listener
+        arguments:
+            - '@dbal.conn'
+            - '@avathar.bbguild.asset_url_resolver'
+            - '@path_helper'
+            - '%avathar.bbguild.tables.bb_players%'
+            - '%avathar.bbguildwow.tables.bb_player_equipment%'
+            - '%avathar.bbguildwow.tables.bb_achievement%'
+            - '%avathar.bbguildwow.tables.bb_achievement_track%'
+            - '%avathar.bbguildwow.tables.bb_achievement_category%'
+        tags:
+            - { name: event.listener }
+
     avathar.bbguildwow.asset_controller:
         class: avathar\bbguildwow\controller\asset_controller
         arguments:
