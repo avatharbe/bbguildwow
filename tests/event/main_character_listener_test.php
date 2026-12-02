@@ -59,7 +59,7 @@ class main_character_listener_test extends TestCase
 		$this->template = $this->createMock(\phpbb\template\template::class);
 		$template = $this->template;
 
-		return new main_character_listener($metrics, $resolver, $path_helper, $helper, $template);
+		return new main_character_listener($metrics, $resolver, $path_helper, $helper, $template, $this->createMock(\avathar\bbguildwow\sync\character_sync_handler::class));
 	}
 
 	private function make_event(array $row = [], array $tpl = []): \phpbb\event\data
@@ -236,5 +236,35 @@ class main_character_listener_test extends TestCase
 		$listener = $this->make_listener();
 		$this->template->expects($this->never())->method('assign_var');
 		$listener->on_display($this->make_event([], ['U_BBGUILD_CHAR' => '']));
+	}
+
+	public function test_main_changed_applies_new_main_avatar(): void
+	{
+		$handler = $this->createMock(\avathar\bbguildwow\sync\character_sync_handler::class);
+		$handler->expects($this->once())->method('apply_avatar')->with(9, 5);
+		$listener = $this->make_listener_with_handler($handler);
+
+		$listener->on_main_changed(new \phpbb\event\data(['user_id' => 5, 'old_player_id' => 3, 'new_player_id' => 9]));
+	}
+
+	public function test_main_changed_to_none_leaves_avatar(): void
+	{
+		$handler = $this->createMock(\avathar\bbguildwow\sync\character_sync_handler::class);
+		$handler->expects($this->never())->method('apply_avatar');
+		$listener = $this->make_listener_with_handler($handler);
+
+		$listener->on_main_changed(new \phpbb\event\data(['user_id' => 5, 'old_player_id' => 3, 'new_player_id' => 0]));
+	}
+
+	private function make_listener_with_handler($handler): main_character_listener
+	{
+		return new main_character_listener(
+			$this->createMock(\avathar\bbguildwow\game\character_metrics::class),
+			$this->createMock(\avathar\bbguild\model\admin\asset_url_resolver::class),
+			$this->createMock(\phpbb\path_helper::class),
+			$this->createMock(\phpbb\controller\helper::class),
+			$this->createMock(\phpbb\template\template::class),
+			$handler
+		);
 	}
 }

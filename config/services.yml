@@ -41,6 +41,7 @@ services:
             - '@dbal.conn'
             - '@upload_imagesize'
             - '%avathar.bbguild.tables.bb_players%'
+            - '@avathar.bbguild.main_character_resolver'
         tags:
             - { name: bbguild.character_sync }
 
@@ -95,6 +96,7 @@ services:
             - '@path_helper'
             - '@controller.helper'
             - '@template'
+            - '@avathar.bbguildwow.character_sync_handler'
         tags:
             - { name: event.listener }
 

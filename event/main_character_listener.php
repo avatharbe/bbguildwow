@@ -13,6 +13,7 @@ namespace avathar\bbguildwow\event;
 use avathar\bbguild\model\admin\asset_url_resolver;
 use avathar\bbguildwow\game\character_metrics;
 use avathar\bbguildwow\game\class_colours;
+use avathar\bbguildwow\sync\character_sync_handler;
 use phpbb\controller\helper;
 use phpbb\path_helper;
 use phpbb\template\template;
@@ -39,8 +40,12 @@ class main_character_listener implements EventSubscriberInterface
 	/** @var template */
 	protected $template;
 
-	public function __construct(character_metrics $metrics, asset_url_resolver $asset_url_resolver, path_helper $path_helper, helper $helper, template $template)
+	/** @var character_sync_handler */
+	protected $sync_handler;
+
+	public function __construct(character_metrics $metrics, asset_url_resolver $asset_url_resolver, path_helper $path_helper, helper $helper, template $template, character_sync_handler $sync_handler)
 	{
+		$this->sync_handler = $sync_handler;
 		$this->helper = $helper;
 		$this->template = $template;
 		$this->metrics = $metrics;
@@ -52,7 +57,23 @@ class main_character_listener implements EventSubscriberInterface
 	{
 		return [
 			'avathar.bbguild.main_character_display' => 'on_display',
+			'avathar.bbguild.main_character_changed' => 'on_main_changed',
 		];
+	}
+
+	/**
+	 * The member picked another main character: the character avatar
+	 * follows, unless the member has an avatar of their own (checked by
+	 * the handler). No new main (0): the avatar is left as it is.
+	 */
+	public function on_main_changed($event)
+	{
+		$user_id = (int) $event['user_id'];
+		$new_player_id = (int) $event['new_player_id'];
+		if ($user_id > 0 && $new_player_id > 0)
+		{
+			$this->sync_handler->apply_avatar($new_player_id, $user_id);
+		}
 	}
 
 	public function on_display($event)
