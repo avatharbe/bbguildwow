@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2.2.0 (unreleased)
+  - [NEW] WoW details next to posts and on the profile (avatharbe/bbguild#368): the main character's class colour and achievement points (the same total as the achievements tab) are shown next to posts and on the profile; the average item level is shown on the hover card; the render is used for the forum avatar. `BBGUILD_CHAR_ITEM_LEVEL` and `BBGUILD_CHAR_RENDER` are also available to styles through bbGuild's character display event. Requires bbGuild 2.2.0.
+  - [NEW] Character hover card (avatharbe/bbguild#368): hovering a character name shows a card loaded from `/guild/character/{player_id}/card` (needs the `u_bbguild` permission; non-WoW characters return 404). Gear links use bbTips for Wowhead tooltips when bbTips is installed, plain item names otherwise. Card labels are translated into de, fr, it, nl, pl and es_x_tu.
+  - [CHG] The forum avatar from a character render now follows the member's main character, and never replaces an avatar the member chose themselves (avatharbe/bbguild#368).
   - [CHG] The version check reads `contrib/bbguildwow.json` from this repository on GitHub instead of avathar.be; the file is updated in each release commit
   - [CHG] Removed unused image files: the Fireworks working copies `wow_demon_hunter.fw.png` / `.fw2.png` in `roster_classes/`, and `race_images/wow_pandaren_male.jpg` (the race image is always loaded as `.png`, and `wow_pandaren_male.png` is the one in use) (avatharbe/bbguild#391)
 

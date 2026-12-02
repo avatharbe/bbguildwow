@@ -212,4 +212,11 @@ $lang = array_merge(
 	'WOW_PROVIDER_ARMOR_LEATHER' => 'Leather',
 	'WOW_PROVIDER_ARMOR_MAIL'    => 'Mail',
 	'WOW_PROVIDER_ARMOR_PLATE'   => 'Plate',
+
+	// controller/character_card_controller.php (#368)
+	'WOW_CARD_ITEM_LEVEL'   => 'Item level',
+	'WOW_CARD_ACHIEVEMENTS' => 'Achievements',
+	'WOW_CARD_LEVEL'        => 'Level',
+	'WOW_CARD_PROFILE'      => 'Character page',
+	'WOW_CARD_ARMORY'       => 'Armory',
 ));

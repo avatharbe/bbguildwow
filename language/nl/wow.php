@@ -87,4 +87,11 @@ $lang = array_merge(
 	'BBGUILDWOW_PHPBB_VERSION_FAIL'		=> 'Deze extensie vereist phpBB %1$s of hoger. Je gebruikt phpBB %2$s.',
 	'BBGUILDWOW_REQUIRES_BBGUILD'		=> 'Deze extensie vereist dat de bbGuild-kernextensie (avathar/bbguild) eerst is ingeschakeld.',
 	'BBGUILDWOW_REQUIRES_BBGUILD_VERSION'	=> 'Deze extensie vereist de bbGuild-kernextensie (avathar/bbguild) versie %1$s of nieuwer. Geïnstalleerde versie: %2$s.',
+
+	// controller/character_card_controller.php (#368)
+	'WOW_CARD_ITEM_LEVEL'   => 'Itemniveau',
+	'WOW_CARD_ACHIEVEMENTS' => 'Prestaties',
+	'WOW_CARD_LEVEL'        => 'Niveau',
+	'WOW_CARD_PROFILE'      => 'Karakterpagina',
+	'WOW_CARD_ARMORY'       => 'Armory',
 ));

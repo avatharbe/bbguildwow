@@ -1,0 +1,15 @@
+<div class="bbguild-card">
+	<div class="bbguild-card-name"><a href="{{ U_PLAYER }}"{% if CLASS_COLOUR %} style="color: {{ CLASS_COLOUR }}"{% endif %}>{{ PLAYER_NAME }}</a></div>
+	{% if PLAYER_TITLE %}<div class="bbguild-card-muted">{{ PLAYER_TITLE }}</div>{% endif %}
+	<div>{{ LEVEL_RACE_CLASS }}</div>
+	{% if SPEC_NAME %}<div{% if CLASS_COLOUR %} style="color: {{ CLASS_COLOUR }}"{% endif %}>{{ SPEC_NAME }}</div>{% endif %}
+	{% if GUILD_NAME %}<div class="bbguild-card-gold">&lt;{{ GUILD_NAME }}&gt;{% if RANK_NAME %} <span class="bbguild-card-muted">&mdash; {{ RANK_NAME }}</span>{% endif %}</div>{% endif %}
+	{% if REALM_LINE %}<div class="bbguild-card-muted">{{ REALM_LINE }}</div>{% endif %}
+	<div>{{ LA_ITEM_LEVEL }} <b class="bbguild-card-gold">{{ ITEM_LEVEL }}</b> &middot; {{ LA_ACHIEVEMENTS }} <b class="bbguild-card-gold">{{ ACHIEVEMENTS }}</b></div>
+	{% if .gear %}
+	<div class="bbguild-card-gear">
+		{% for g in gear %}<div class="bbguild-q-{{ g.QUALITY }}">{{ g.HTML }}</div>{% endfor %}
+	</div>
+	{% endif %}
+	<div class="bbguild-card-links"><a href="{{ U_PLAYER }}">{{ LA_PROFILE }}</a>{% if U_ARMORY %} &middot; <a href="{{ U_ARMORY }}" target="_blank" rel="noopener noreferrer">{{ LA_ARMORY }}</a>{% endif %}</div>
+</div>

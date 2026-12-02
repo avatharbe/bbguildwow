@@ -49,6 +49,16 @@ class services_resolve_test extends TestCase
 		);
 	}
 
+	/** The main character resolver only exists from bbGuild 2.2.0: it must stay optional. */
+	public function test_main_character_resolver_reference_is_optional(): void
+	{
+		$parsed = Yaml::parseFile(__DIR__ . '/../../config/services.yml');
+		$args = $parsed['services']['avathar.bbguildwow.character_sync_handler']['arguments'];
+
+		$this->assertContains('@?avathar.bbguild.main_character_resolver', $args);
+		$this->assertNotContains('@avathar.bbguild.main_character_resolver', $args);
+	}
+
 	public function test_services_yaml_declares_at_least_one_service(): void
 	{
 		$this->assertNotEmpty($this->service_class_data());
