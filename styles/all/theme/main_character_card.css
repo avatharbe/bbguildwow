@@ -1,0 +1,23 @@
+/* Hover card of a main character (#368) */
+.bbguild-card-tip {
+	position: absolute;
+	z-index: 10000;
+	max-width: 280px;
+	padding: 8px 10px;
+	background: #1c1c24;
+	color: #ddd;
+	border: 1px solid #555;
+	border-radius: 4px;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+	font-size: 12px;
+	line-height: 1.4;
+	pointer-events: none;
+}
+.bbguild-card-tip a { color: inherit; }
+.bbguild-card-name { font-size: 14px; font-weight: bold; }
+.bbguild-card-title, .bbguild-card-spec, .bbguild-card-realm { color: #aaa; }
+.bbguild-card-guild { color: #6ad; }
+.bbguild-card-stats { margin-top: 4px; }
+.bbguild-card-stats span { margin-right: 10px; }
+.bbguild-card-gear { margin: 6px 0 0; padding: 0; list-style: none; }
+.bbguild-card-links { margin-top: 6px; color: #888; }

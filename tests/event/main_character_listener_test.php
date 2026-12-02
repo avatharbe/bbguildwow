@@ -47,10 +47,15 @@ class main_character_listener_test extends TestCase
 		$path_helper = $this->createMock(\phpbb\path_helper::class);
 		$path_helper->method('get_web_root_path')->willReturn('./');
 
-		return new main_character_listener(
-			$db, $resolver, $path_helper,
-			'bb_players', 'bb_player_equipment', 'bb_achievement', 'bb_achievement_track', 'bb_achievement_category'
+		$metrics = new \avathar\bbguildwow\game\character_metrics(
+			$db, 'bb_players', 'bb_player_equipment', 'bb_achievement', 'bb_achievement_track', 'bb_achievement_category'
 		);
+
+		$helper = $this->createMock(\phpbb\controller\helper::class);
+		$helper->method('route')->willReturn('/guild/character/0/card');
+		$template = $this->createMock(\phpbb\template\template::class);
+
+		return new main_character_listener($metrics, $resolver, $path_helper, $helper, $template);
 	}
 
 	private function make_event(array $row = [], array $tpl = []): \phpbb\event\data

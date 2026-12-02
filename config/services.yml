@@ -77,17 +77,24 @@ services:
         tags:
             - { name: event.listener }
 
-    avathar.bbguildwow.main_character_listener:
-        class: avathar\bbguildwow\event\main_character_listener
+    avathar.bbguildwow.character_metrics:
+        class: avathar\bbguildwow\game\character_metrics
         arguments:
             - '@dbal.conn'
-            - '@avathar.bbguild.asset_url_resolver'
-            - '@path_helper'
             - '%avathar.bbguild.tables.bb_players%'
             - '%avathar.bbguildwow.tables.bb_player_equipment%'
             - '%avathar.bbguildwow.tables.bb_achievement%'
             - '%avathar.bbguildwow.tables.bb_achievement_track%'
             - '%avathar.bbguildwow.tables.bb_achievement_category%'
+
+    avathar.bbguildwow.main_character_listener:
+        class: avathar\bbguildwow\event\main_character_listener
+        arguments:
+            - '@avathar.bbguildwow.character_metrics'
+            - '@avathar.bbguild.asset_url_resolver'
+            - '@path_helper'
+            - '@controller.helper'
+            - '@template'
         tags:
             - { name: event.listener }
 
@@ -169,6 +176,26 @@ services:
             - '%avathar.bbguild.tables.bb_players%'
             - '%avathar.bbguild.tables.bb_guild%'
             - '@language'
+
+    avathar.bbguildwow.character_card_controller:
+        class: avathar\bbguildwow\controller\character_card_controller
+        arguments:
+            - '@auth'
+            - '@config'
+            - '@dbal.conn'
+            - '@language'
+            - '@controller.helper'
+            - '@service_container'
+            - '@avathar.bbguildwow.character_metrics'
+            - '%avathar.bbguild.tables.bb_players%'
+            - '%avathar.bbguild.tables.bb_guild%'
+            - '%avathar.bbguild.tables.bb_ranks%'
+            - '%avathar.bbguild.tables.bb_classes%'
+            - '%avathar.bbguild.tables.bb_races%'
+            - '%avathar.bbguild.tables.bb_factions%'
+            - '%avathar.bbguild.tables.bb_language%'
+            - '%avathar.bbguild.tables.bb_specializations%'
+            - '%avathar.bbguildwow.tables.bb_player_equipment%'
 
     # --- Player detail tabs ---
 

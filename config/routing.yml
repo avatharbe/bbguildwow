@@ -83,3 +83,9 @@ avathar_bbguildwow_character_stats:
     defaults: { _controller: avathar.bbguildwow.character_stats_controller:stats }
     requirements:
         player_id: \d+
+
+avathar_bbguildwow_character_card:
+    path: /guild/character/{player_id}/card
+    defaults: { _controller: avathar.bbguildwow.character_card_controller:card }
+    requirements:
+        player_id: \d+
