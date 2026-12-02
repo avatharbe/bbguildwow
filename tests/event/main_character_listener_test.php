@@ -139,6 +139,27 @@ class main_character_listener_test extends TestCase
 		$this->assertSame(1250, $event['tpl_ary']['BBGUILD_CHAR_ACHIEVEMENTS']);
 	}
 
+	/**
+	 * The points query must select the same set as the achievements tab
+	 * (character categories + the category_id = 0 "uncategorized" root).
+	 */
+	public function test_achievement_points_sql_matches_the_tab_rule(): void
+	{
+		$listener = $this->make_listener();
+		$listener->on_display($this->make_event(['page_player_ids' => [7, 8]]));
+
+		$sql = preg_replace('/\s+/', ' ', $this->queries[0]);
+		$this->assertStringContainsString('SUM(a.points)', $sql);
+		$this->assertStringContainsString('t.achievements_completed > 0', $sql);
+		$this->assertStringContainsString("a.game_id = 'wow'", $sql);
+		$this->assertStringContainsString('LEFT JOIN bb_achievement_category cat', $sql);
+		$this->assertStringContainsString("cat.game_id = 'wow'", $sql);
+		$this->assertStringContainsString('cat.is_guild_category = 0', $sql);
+		$this->assertStringContainsString('(a.category_id = 0 OR cat.id IS NOT NULL)', $sql);
+		$this->assertStringContainsString('t.player_id IN (7,8)', $sql);
+		$this->assertStringContainsString('GROUP BY t.player_id', $sql);
+	}
+
 	public function test_render_and_faction_icon(): void
 	{
 		$listener = $this->make_listener([], [$this->gear_row(7, 'HEAD', 600, 'https://r/x.png')]);

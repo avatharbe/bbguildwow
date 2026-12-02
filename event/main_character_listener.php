@@ -18,6 +18,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class main_character_listener implements EventSubscriberInterface
 {
+	// Faction ids as seeded in game/wow_installer.php:39-40.
 	const FACTION_ALLIANCE = 1;
 	const FACTION_HORDE = 2;
 
@@ -148,14 +149,25 @@ class main_character_listener implements EventSubscriberInterface
 		$in = $this->db->sql_in_set('t.player_id', $ids);
 		$this->points = [];
 
-		// Same scope as the achievements tab: character categories only.
+		// Must equal the achievements tab's WOW_ACHIEVEMENT_POINTS
+		// (achievements_tab.php:89 = sum of the root EARNED_POINTS of
+		// model/achievement.php::get_player_achievement_tree(), l.1875-1976).
+		// That sum is: completed achievements (track.achievements_completed > 0)
+		// of game 'wow' sitting in a character-scope category of that game
+		// (get_character_category_tree l.1750 + get_player_category_totals
+		// l.1782 INNER JOIN, is_guild_category = 0), PLUS the "uncategorized"
+		// root (l.1950-1963: completed rows with category_id = 0). Achievements
+		// whose category_id points to a missing or guild category are dropped.
+		// (Categories unreachable via parent_id are also dropped by the tree;
+		// not reproducible in SQL, only malformed data.)
 		$sql = 'SELECT t.player_id, SUM(a.points) AS earned
 			FROM ' . $this->achievement_track_table . ' t
 			INNER JOIN ' . $this->achievement_table . ' a ON a.id = t.achievement_id
-			INNER JOIN ' . $this->achievement_category_table . ' cat
-				ON cat.id = a.category_id AND cat.is_guild_category = 0
+			LEFT JOIN ' . $this->achievement_category_table . ' cat
+				ON cat.id = a.category_id AND cat.game_id = \'wow\' AND cat.is_guild_category = 0
 			WHERE t.achievements_completed > 0
 				AND a.game_id = \'wow\'
+				AND (a.category_id = 0 OR cat.id IS NOT NULL)
 				AND ' . $in . '
 			GROUP BY t.player_id';
 		$result = $this->db->sql_query($sql);
