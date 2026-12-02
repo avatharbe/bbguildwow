@@ -167,7 +167,7 @@ class character_card_controller
 
 	protected function e($value): string
 	{
-		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
 	}
 
 	/** Blizzard quality type => CSS suffix (colours in main_character_card.css). */
@@ -196,6 +196,7 @@ class character_card_controller
 		}
 
 		$armory = (string) $row['player_armory_url'];
+		$guildless = (int) $row['player_guild_id'] === 0;
 
 		$this->template->set_filenames(['bbguild_card' => '@avathar_bbguildwow/character_card.html']);
 		$this->template->assign_vars([
@@ -206,8 +207,9 @@ class character_card_controller
 			'PLAYER_TITLE'     => $this->e($row['player_title']),
 			'LEVEL_RACE_CLASS' => $this->e(trim($level . $row['race_name'] . ' ' . $row['class_name'])),
 			'SPEC_NAME'        => $this->e($row['spec_name']),
-			'GUILD_NAME'       => $this->e($row['guild_name']),
-			'RANK_NAME'        => $this->e($row['rank_name']),
+			// Guild 0 is the <Guildless> placeholder guild: no guild line.
+			'GUILD_NAME'       => $guildless ? '' : $this->e($row['guild_name']),
+			'RANK_NAME'        => $guildless ? '' : $this->e($row['rank_name']),
 			'REALM_LINE'       => $this->e($where),
 			'ITEM_LEVEL'       => (int) $this->metrics->gear($player_id)['ilvl'],
 			'ACHIEVEMENTS'     => (int) $this->metrics->points($player_id),

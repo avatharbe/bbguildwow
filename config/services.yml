@@ -41,7 +41,7 @@ services:
             - '@dbal.conn'
             - '@upload_imagesize'
             - '%avathar.bbguild.tables.bb_players%'
-            - '@avathar.bbguild.main_character_resolver'
+            - '@?avathar.bbguild.main_character_resolver'
         tags:
             - { name: bbguild.character_sync }
 

@@ -38,7 +38,7 @@ class character_sync_handler implements character_sync_interface
 	/** @var string */
 	private $bb_players_table;
 
-	/** @var main_character_resolver */
+	/** @var main_character_resolver|null Null on bbGuild < 2.2.0 */
 	private $resolver;
 
 	/**
@@ -48,9 +48,9 @@ class character_sync_handler implements character_sync_interface
 	 * @param \phpbb\db\driver\driver_interface $db
 	 * @param \FastImageSize\FastImageSize      $imagesize
 	 * @param string                            $bb_players_table
-	 * @param main_character_resolver           $resolver
+	 * @param main_character_resolver|null      $resolver Absent on bbGuild < 2.2.0
 	 */
-	public function __construct(wow_api $wow_api, \phpbb\db\driver\driver_interface $db, \FastImageSize\FastImageSize $imagesize, string $bb_players_table, main_character_resolver $resolver)
+	public function __construct(wow_api $wow_api, \phpbb\db\driver\driver_interface $db, \FastImageSize\FastImageSize $imagesize, string $bb_players_table, ?main_character_resolver $resolver = null)
 	{
 		$this->wow_api = $wow_api;
 		$this->db = $db;
@@ -77,11 +77,20 @@ class character_sync_handler implements character_sync_interface
 		$phpbb_user_id = (int) ($player_row['phpbb_user_id'] ?? 0);
 		if ($success && $phpbb_user_id > 0)
 		{
-			// Only the member's main character sets the avatar (#368).
-			$main = $this->resolver->resolve(array($phpbb_user_id));
-			if (isset($main[$phpbb_user_id]) && (int) $main[$phpbb_user_id]['player_id'] === (int) $player_row['player_id'])
+			if ($this->resolver === null)
 			{
-				$this->apply_avatar((int) $player_row['player_id'], $phpbb_user_id);
+				// bbGuild < 2.2.0 has no main character: as in #369, any
+				// synced character fills an empty avatar, nothing else.
+				$this->apply_avatar((int) $player_row['player_id'], $phpbb_user_id, false);
+			}
+			else
+			{
+				// Only the member's main character sets the avatar (#368).
+				$main = $this->resolver->resolve(array($phpbb_user_id));
+				if (isset($main[$phpbb_user_id]) && (int) $main[$phpbb_user_id]['player_id'] === (int) $player_row['player_id'])
+				{
+					$this->apply_avatar((int) $player_row['player_id'], $phpbb_user_id);
+				}
 			}
 		}
 
@@ -94,18 +103,21 @@ class character_sync_handler implements character_sync_interface
 	 * an empty avatar or the bbguildwow character avatar is replaced
 	 * (#369, #368). Uses the URL stored by the sync, no Battle.net call.
 	 *
-	 * @param int $player_id
-	 * @param int $phpbb_user_id
+	 * Only WoW characters are used (the main character may be of another game).
+	 *
+	 * @param int  $player_id
+	 * @param int  $phpbb_user_id
+	 * @param bool $replace_own   Also replace a previous character avatar (false: only fill an empty avatar)
 	 */
-	public function apply_avatar(int $player_id, int $phpbb_user_id): void
+	public function apply_avatar(int $player_id, int $phpbb_user_id, bool $replace_own = true): void
 	{
-		$sql = 'SELECT player_render_url, player_portrait_url FROM ' . $this->bb_players_table .
+		$sql = 'SELECT game_id, player_render_url, player_portrait_url FROM ' . $this->bb_players_table .
 			' WHERE player_id = ' . $player_id;
 		$result = $this->db->sql_query($sql);
 		$player_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$player_row)
+		if (!$player_row || ($player_row['game_id'] ?? '') !== $this->get_game_id())
 		{
 			return;
 		}
@@ -121,13 +133,25 @@ class character_sync_handler implements character_sync_interface
 			return;
 		}
 
-		$sql = 'SELECT user_avatar_type FROM ' . USERS_TABLE .
+		$sql = 'SELECT user_avatar, user_avatar_type FROM ' . USERS_TABLE .
 			' WHERE user_id = ' . $phpbb_user_id;
 		$result = $this->db->sql_query($sql);
 		$user_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$user_row || ($user_row['user_avatar_type'] !== '' && $user_row['user_avatar_type'] !== self::AVATAR_DRIVER_NAME))
+		if (!$user_row)
+		{
+			return;
+		}
+
+		$is_ours = $user_row['user_avatar_type'] === self::AVATAR_DRIVER_NAME;
+		if ($user_row['user_avatar_type'] !== '' && !($is_ours && $replace_own))
+		{
+			return;
+		}
+
+		// Already showing this image: no Battle.net/image fetch, no write.
+		if ($is_ours && (string) $user_row['user_avatar'] === $image_url)
 		{
 			return;
 		}

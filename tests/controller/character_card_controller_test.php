@@ -133,6 +133,21 @@ class character_card_controller_test extends TestCase
 		$this->assertNotSame('', $v['CLASS_COLOUR']);
 	}
 
+	public function test_already_encoded_guild_name_is_not_double_encoded(): void
+	{
+		$c = $this->make($this->player(['guild_name' => 'Ham &amp; Eggs <x>']));
+		$c->card(7);
+		$this->assertSame('Ham &amp; Eggs &lt;x&gt;', $this->vars['GUILD_NAME']);
+	}
+
+	public function test_guildless_player_has_no_guild_or_rank(): void
+	{
+		$c = $this->make($this->player(['player_guild_id' => 0, 'guild_name' => '<Guildless>', 'rank_name' => 'Member']));
+		$c->card(7);
+		$this->assertSame('', $this->vars['GUILD_NAME']);
+		$this->assertSame('', $this->vars['RANK_NAME']);
+	}
+
 	public function test_non_http_armory_url_is_not_linked(): void
 	{
 		$this->make($this->player(['player_armory_url' => 'javascript:alert(1)']))->card(7);

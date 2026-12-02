@@ -120,8 +120,8 @@ class character_sync_handler_test extends TestCase
 		$this->wow_api->method('sync_character')->willReturn(true);
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => 'https://render.example/char.jpg', 'player_portrait_url' => ''),
-			array('user_avatar_type' => 'avatar.driver.upload')
+			array('game_id' => 'wow', 'player_render_url' => 'https://render.example/char.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => 'avatar.driver.upload')
 		);
 
 		$handler->sync_character($this->player_row(array('phpbb_user_id' => 5)));
@@ -135,8 +135,8 @@ class character_sync_handler_test extends TestCase
 		$this->wow_api->method('sync_character')->willReturn(true);
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => 'https://render.example/char.jpg', 'player_portrait_url' => ''),
-			array('user_avatar_type' => '')
+			array('game_id' => 'wow', 'player_render_url' => 'https://render.example/char.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => '')
 		);
 
 		$this->imagesize->method('getImageSize')->willReturn(array('width' => 200, 'height' => 200));
@@ -158,8 +158,8 @@ class character_sync_handler_test extends TestCase
 		$this->wow_api->method('sync_character')->willReturn(true);
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => 'N/A', 'player_portrait_url' => 'https://portrait.example/char.jpg'),
-			array('user_avatar_type' => '')
+			array('game_id' => 'wow', 'player_render_url' => 'N/A', 'player_portrait_url' => 'https://portrait.example/char.jpg'),
+			array('user_avatar' => '', 'user_avatar_type' => '')
 		);
 
 		$this->imagesize->method('getImageSize')->willReturn(array('width' => 100, 'height' => 100));
@@ -176,8 +176,8 @@ class character_sync_handler_test extends TestCase
 		$this->wow_api->method('sync_character')->willReturn(true);
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => '', 'player_portrait_url' => 'N/A'),
-			array('user_avatar_type' => '')
+			array('game_id' => 'wow', 'player_render_url' => '', 'player_portrait_url' => 'N/A'),
+			array('user_avatar' => '', 'user_avatar_type' => '')
 		);
 
 		$handler->sync_character($this->player_row(array('phpbb_user_id' => 5)));
@@ -191,8 +191,8 @@ class character_sync_handler_test extends TestCase
 		$this->wow_api->method('sync_character')->willReturn(true);
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => '', 'player_portrait_url' => ''),
-			array('user_avatar_type' => '')
+			array('game_id' => 'wow', 'player_render_url' => '', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => '')
 		);
 
 		$this->assertTrue($handler->sync_character($this->player_row(array('phpbb_user_id' => 5))));
@@ -214,8 +214,8 @@ class character_sync_handler_test extends TestCase
 		$handler = $this->get_handler();
 		$this->wow_api->method('sync_character')->willReturn(true);
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => 'https://render.example/m.jpg', 'player_portrait_url' => ''),
-			array('user_avatar_type' => '')
+			array('game_id' => 'wow', 'player_render_url' => 'https://render.example/m.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => '')
 		);
 		$this->imagesize->method('getImageSize')->willReturn(array('width' => 10, 'height' => 20));
 
@@ -230,8 +230,8 @@ class character_sync_handler_test extends TestCase
 		$handler = $this->get_handler();
 		$this->wow_api->method('sync_character')->willReturn(true);
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => 'https://render.example/m.jpg', 'player_portrait_url' => ''),
-			array('user_avatar_type' => 'avatar.driver.upload')
+			array('game_id' => 'wow', 'player_render_url' => 'https://render.example/m.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => 'avatar.driver.upload')
 		);
 
 		$handler->sync_character($this->player_row(array('phpbb_user_id' => 5)));
@@ -242,8 +242,8 @@ class character_sync_handler_test extends TestCase
 	{
 		$handler = $this->get_handler();
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => '', 'player_portrait_url' => 'https://p.example/new.jpg'),
-			array('user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
+			array('game_id' => 'wow', 'player_render_url' => '', 'player_portrait_url' => 'https://p.example/new.jpg'),
+			array('user_avatar' => '', 'user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
 		);
 		$this->imagesize->method('getImageSize')->willReturn(array('width' => 10, 'height' => 20));
 
@@ -257,9 +257,75 @@ class character_sync_handler_test extends TestCase
 	{
 		$handler = $this->get_handler();
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			array('player_render_url' => 'https://render.example/new.jpg', 'player_portrait_url' => ''),
-			array('user_avatar_type' => 'avatar.driver.local')
+			array('game_id' => 'wow', 'player_render_url' => 'https://render.example/new.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => 'avatar.driver.local')
 		);
+
+		$handler->apply_avatar(9, 5);
+		$this->assertCount(0, $this->update_calls);
+	}
+
+	public function test_null_resolver_fills_empty_avatar_for_any_character(): void
+	{
+		$this->wow_api = $this->createMock(\avathar\bbguildwow\game\wow_api::class);
+		$this->wow_api->method('sync_character')->willReturn(true);
+		$this->db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$this->imagesize = $this->createMock(\FastImageSize\FastImageSize::class);
+		$this->imagesize->method('getImageSize')->willReturn(array('width' => 10, 'height' => 10));
+		$this->update_calls = array();
+		$this->db->method('sql_build_array')->willReturnCallback(function ($mode, $data) {
+			$this->update_calls[] = $data;
+			return "SET 'x'";
+		});
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'wow', 'player_render_url' => 'https://r.example/a.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => '')
+		);
+		$handler = new character_sync_handler($this->wow_api, $this->db, $this->imagesize, 'phpbb_bb_players');
+
+		$this->assertTrue($handler->sync_character($this->player_row(array('phpbb_user_id' => 5))));
+		$this->assertCount(1, $this->update_calls);
+		$this->assertSame('https://r.example/a.jpg', $this->update_calls[0]['user_avatar']);
+	}
+
+	public function test_null_resolver_does_not_replace_character_avatar(): void
+	{
+		$this->wow_api = $this->createMock(\avathar\bbguildwow\game\wow_api::class);
+		$this->wow_api->method('sync_character')->willReturn(true);
+		$this->db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$this->imagesize = $this->createMock(\FastImageSize\FastImageSize::class);
+		$this->imagesize->expects($this->never())->method('getImageSize');
+		$this->db->expects($this->never())->method('sql_build_array');
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'wow', 'player_render_url' => 'https://r.example/new.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => 'https://r.example/old.jpg', 'user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
+		);
+		$handler = new character_sync_handler($this->wow_api, $this->db, $this->imagesize, 'phpbb_bb_players');
+
+		$handler->sync_character($this->player_row(array('phpbb_user_id' => 5)));
+	}
+
+	public function test_unchanged_character_avatar_skips_fetch_and_update(): void
+	{
+		$handler = $this->get_handler();
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'wow', 'player_render_url' => 'https://r.example/same.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => 'https://r.example/same.jpg', 'user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
+		);
+		$this->imagesize->expects($this->never())->method('getImageSize');
+
+		$handler->apply_avatar(9, 5);
+		$this->assertCount(0, $this->update_calls);
+	}
+
+	public function test_non_wow_character_never_sets_avatar(): void
+	{
+		$handler = $this->get_handler();
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'aion', 'player_render_url' => 'https://r.example/x.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => '')
+		);
+		$this->imagesize->expects($this->never())->method('getImageSize');
 
 		$handler->apply_avatar(9, 5);
 		$this->assertCount(0, $this->update_calls);
