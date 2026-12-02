@@ -16,6 +16,9 @@ class main_character_listener_test extends TestCase
 	/** @var string[] */
 	private $queries = [];
 
+	/** @var \PHPUnit\Framework\MockObject\MockObject */
+	private $template;
+
 	/**
 	 * @param array $points rows of the achievement query
 	 * @param array $gear   rows of the equipment query
@@ -53,7 +56,8 @@ class main_character_listener_test extends TestCase
 
 		$helper = $this->createMock(\phpbb\controller\helper::class);
 		$helper->method('route')->willReturn('/guild/character/0/card');
-		$template = $this->createMock(\phpbb\template\template::class);
+		$this->template = $this->createMock(\phpbb\template\template::class);
+		$template = $this->template;
 
 		return new main_character_listener($metrics, $resolver, $path_helper, $helper, $template);
 	}
@@ -221,5 +225,16 @@ class main_character_listener_test extends TestCase
 		$this->assertSame(700, $results[9]['BBGUILD_CHAR_ITEM_LEVEL']);
 		$this->assertSame(40, $results[8]['BBGUILD_CHAR_ACHIEVEMENTS']);
 		$this->assertSame(0, $results[9]['BBGUILD_CHAR_ACHIEVEMENTS']);
+	}
+
+	public function test_page_var_assigned_only_with_link(): void
+	{
+		$listener = $this->make_listener();
+		$this->template->expects($this->once())->method('assign_var')->with('U_BBGUILDWOW_CARD', '/guild/character/0/card');
+		$listener->on_display($this->make_event());
+
+		$listener = $this->make_listener();
+		$this->template->expects($this->never())->method('assign_var');
+		$listener->on_display($this->make_event([], ['U_BBGUILD_CHAR' => '']));
 	}
 }

@@ -187,6 +187,7 @@ services:
             - '@controller.helper'
             - '@service_container'
             - '@avathar.bbguildwow.character_metrics'
+            - '@template'
             - '%avathar.bbguild.tables.bb_players%'
             - '%avathar.bbguild.tables.bb_guild%'
             - '%avathar.bbguild.tables.bb_ranks%'

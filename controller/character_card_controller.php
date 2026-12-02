@@ -19,6 +19,7 @@ use phpbb\config\config;
 use phpbb\controller\helper;
 use phpbb\db\driver\driver_interface;
 use phpbb\language\language;
+use phpbb\template\template;
 use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -34,6 +35,7 @@ class character_card_controller
 	protected $helper;
 	protected $container;
 	protected $metrics;
+	protected $template;
 	protected $players_table;
 	protected $guild_table;
 	protected $ranks_table;
@@ -52,6 +54,7 @@ class character_card_controller
 		helper $helper,
 		ContainerInterface $container,
 		character_metrics $metrics,
+		template $template,
 		$players_table,
 		$guild_table,
 		$ranks_table,
@@ -70,6 +73,7 @@ class character_card_controller
 		$this->helper = $helper;
 		$this->container = $container;
 		$this->metrics = $metrics;
+		$this->template = $template;
 		$this->players_table = $players_table;
 		$this->guild_table = $guild_table;
 		$this->ranks_table = $ranks_table;
@@ -137,7 +141,7 @@ class character_card_controller
 	 */
 	protected function load_gear(int $player_id): array
 	{
-		$sql = 'SELECT slot_type, item_id, item_name
+		$sql = 'SELECT slot_type, item_id, item_name, quality
 			FROM ' . $this->equipment_table . '
 			WHERE player_id = ' . $player_id . '
 				AND ' . $this->db->sql_in_set('slot_type', self::GEAR_SLOTS);
@@ -166,37 +170,21 @@ class character_card_controller
 		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 	}
 
+	/** Blizzard quality type => CSS suffix (colours in main_character_card.css). */
+	const QUALITIES = ['LEGENDARY' => 'legendary', 'EPIC' => 'epic', 'RARE' => 'rare', 'UNCOMMON' => 'uncommon'];
+
 	protected function render(array $row, int $player_id, array $gear): string
 	{
 		$this->language->add_lang('wow', 'avathar/bbguildwow');
 
 		$colour = class_colours::by_class_id((int) $row['player_class_id']);
-		$style = $colour ? ' style="color: ' . $this->e($colour) . '"' : '';
 
 		$url = $this->helper->route('avathar_bbguild_player', [
 			'guild_id'  => (int) $row['player_guild_id'],
 			'player_id' => $player_id,
 		], false);
 
-		$h = '<div class="bbguild-card">';
-		$h .= '<div class="bbguild-card-name"><a href="' . $this->e($url) . '"' . $style . '>' . $this->e($row['player_name']) . '</a></div>';
-		if ((string) $row['player_title'] !== '')
-		{
-			$h .= '<div class="bbguild-card-title">' . $this->e($row['player_title']) . '</div>';
-		}
-
-		$line = trim(((int) $row['player_level'] > 0 ? (int) $row['player_level'] . ' ' : '') . $row['race_name'] . ' ' . $row['class_name']);
-		$h .= '<div class="bbguild-card-class"' . $style . '>' . $this->e($line) . '</div>';
-		if ((string) $row['spec_name'] !== '')
-		{
-			$h .= '<div class="bbguild-card-spec">' . $this->e($row['spec_name']) . '</div>';
-		}
-		if ((string) $row['guild_name'] !== '')
-		{
-			$h .= '<div class="bbguild-card-guild">&lt;' . $this->e($row['guild_name']) . '&gt;'
-				. ((string) $row['rank_name'] !== '' ? ' ' . $this->e($row['rank_name']) : '') . '</div>';
-		}
-
+		$level = (int) $row['player_level'] > 0 ? $this->language->lang('WOW_CARD_LEVEL') . ' ' . (int) $row['player_level'] . ' ' : '';
 		$where = (string) $row['player_realm'];
 		if ((string) $row['player_region'] !== '')
 		{
@@ -206,36 +194,41 @@ class character_card_controller
 		{
 			$where .= ($where !== '' ? ' · ' : '') . $row['faction_name'];
 		}
-		if ($where !== '')
-		{
-			$h .= '<div class="bbguild-card-realm">' . $this->e($where) . '</div>';
-		}
 
-		$ilvl = $this->metrics->gear($player_id)['ilvl'];
-		$h .= '<div class="bbguild-card-stats"><span>' . $this->e($this->language->lang('WOW_CARD_ITEM_LEVEL')) . ' <b>' . (int) $ilvl . '</b></span> '
-			. '<span>' . $this->e($this->language->lang('WOW_CARD_ACHIEVEMENTS')) . ' <b>' . $this->metrics->points($player_id) . '</b></span></div>';
-
-		if ($gear)
-		{
-			$linker = $this->bbtips();
-			$h .= '<ul class="bbguild-card-gear">';
-			foreach ($gear as $item)
-			{
-				$name = (string) $item['item_name'];
-				$h .= '<li>' . ($linker ? (string) $linker->build_link('item', (int) $item['item_id'], ['text' => $name]) : $this->e($name)) . '</li>';
-			}
-			$h .= '</ul>';
-		}
-
-		$h .= '<div class="bbguild-card-links"><a href="' . $this->e($url) . '">' . $this->e($this->language->lang('WOW_CARD_PROFILE')) . '</a>';
 		$armory = (string) $row['player_armory_url'];
-		if (preg_match('#^https?://#i', $armory))
-		{
-			$h .= ' · <a href="' . $this->e($armory) . '" target="_blank" rel="noopener noreferrer">' . $this->e($this->language->lang('WOW_CARD_ARMORY')) . '</a>';
-		}
-		$h .= '</div></div>';
 
-		return $h;
+		$this->template->set_filenames(['bbguild_card' => '@avathar_bbguildwow/character_card.html']);
+		$this->template->assign_vars([
+			'U_PLAYER'         => $this->e($url),
+			'U_ARMORY'         => preg_match('#^https?://#i', $armory) ? $this->e($armory) : '',
+			'CLASS_COLOUR'     => $colour ? $this->e($colour) : '',
+			'PLAYER_NAME'      => $this->e($row['player_name']),
+			'PLAYER_TITLE'     => $this->e($row['player_title']),
+			'LEVEL_RACE_CLASS' => $this->e(trim($level . $row['race_name'] . ' ' . $row['class_name'])),
+			'SPEC_NAME'        => $this->e($row['spec_name']),
+			'GUILD_NAME'       => $this->e($row['guild_name']),
+			'RANK_NAME'        => $this->e($row['rank_name']),
+			'REALM_LINE'       => $this->e($where),
+			'ITEM_LEVEL'       => (int) $this->metrics->gear($player_id)['ilvl'],
+			'ACHIEVEMENTS'     => (int) $this->metrics->points($player_id),
+			'LA_ITEM_LEVEL'    => $this->e($this->language->lang('WOW_CARD_ITEM_LEVEL')),
+			'LA_ACHIEVEMENTS'  => $this->e($this->language->lang('WOW_CARD_ACHIEVEMENTS')),
+			'LA_PROFILE'       => $this->e($this->language->lang('WOW_CARD_PROFILE')),
+			'LA_ARMORY'        => $this->e($this->language->lang('WOW_CARD_ARMORY')),
+		]);
+
+		$linker = $gear ? $this->bbtips() : null;
+		foreach ($gear as $item)
+		{
+			$name = (string) $item['item_name'];
+			$this->template->assign_block_vars('gear', [
+				'QUALITY' => self::QUALITIES[strtoupper((string) ($item['quality'] ?? ''))] ?? 'common',
+				// bbTips escapes the link text itself
+				'HTML'    => $linker ? (string) $linker->build_link('item', (int) $item['item_id'], ['text' => $name]) : $this->e($name),
+			]);
+		}
+
+		return $this->template->assign_display('bbguild_card');
 	}
 
 	/**

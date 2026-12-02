@@ -93,4 +93,11 @@ $lang = array_merge(
 	'BBGUILDWOW_PHPBB_VERSION_FAIL'		=> 'Cette extension nécessite phpBB %1$s ou supérieur. Vous utilisez phpBB %2$s.',
 	'BBGUILDWOW_REQUIRES_BBGUILD'		=> 'Cette extension nécessite l\'extension de base bbGuild (avathar/bbguild) qui doit être activée au préalable.',
 	'BBGUILDWOW_REQUIRES_BBGUILD_VERSION'	=> 'Cette extension nécessite l\'extension de base bbGuild (avathar/bbguild) version %1$s ou plus récente. Version installée : %2$s.',
+
+	// controller/character_card_controller.php (#368)
+	'WOW_CARD_ITEM_LEVEL'   => 'Niveau d\'objet',
+	'WOW_CARD_ACHIEVEMENTS' => 'Hauts faits',
+	'WOW_CARD_LEVEL'        => 'Niveau',
+	'WOW_CARD_PROFILE'      => 'Page du personnage',
+	'WOW_CARD_ARMORY'       => 'Armurerie',
 ));

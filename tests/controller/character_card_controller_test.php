@@ -28,6 +28,13 @@ class character_card_controller_test extends TestCase
 	 * @param array       $gear   rows of the gear query
 	 * @param object|null $linker bbTips wow() linker, null = bbTips absent
 	 */
+	/** @var array assigned template vars */
+	private $vars = [];
+	/** @var array assigned gear blocks */
+	private $blocks = [];
+	/** @var \PHPUnit\Framework\MockObject\MockObject */
+	private $metrics;
+
 	private function make($player, bool $allowed = true, array $gear = [], $linker = null): character_card_controller
 	{
 		$queue = [];
@@ -66,9 +73,25 @@ class character_card_controller_test extends TestCase
 		$metrics = $this->createMock(\avathar\bbguildwow\game\character_metrics::class);
 		$metrics->method('gear')->willReturn(['ilvl' => 612, 'render' => '']);
 		$metrics->method('points')->willReturn(4321);
+		$this->metrics = $metrics;
+
+		$this->vars = [];
+		$this->blocks = [];
+		$template = $this->createMock(\phpbb\template\template::class);
+		$template->method('assign_vars')->willReturnCallback(function ($v) use ($template) {
+			$this->vars = $v + $this->vars;
+
+			return $template;
+		});
+		$template->method('assign_block_vars')->willReturnCallback(function ($name, $v) use ($template) {
+			$this->blocks[] = $v;
+
+			return $template;
+		});
+		$template->method('assign_display')->willReturn('<div class="bbguild-card">rendered</div>');
 
 		return new character_card_controller(
-			$auth, $config, $db, $language, $helper, $container, $metrics,
+			$auth, $config, $db, $language, $helper, $container, $metrics, $template,
 			'p', 'g', 'rk', 'c', 'r', 'f', 'l', 's', 'e'
 		);
 	}
@@ -90,27 +113,30 @@ class character_card_controller_test extends TestCase
 
 	public function test_card_contains_name_level_and_links(): void
 	{
-		$r = $this->make($this->player())->card(7);
-		$html = $r->getContent();
+		$c = $this->make($this->player());
+		$this->metrics->expects($this->once())->method('load')->with([7]);
+		$r = $c->card(7);
 
 		$this->assertSame(200, $r->getStatusCode());
-		$this->assertStringContainsString('Th&lt;b&gt;rall', $html);
-		$this->assertStringNotContainsString('Th<b>rall', $html);
-		$this->assertStringContainsString('80 Orc Shaman', $html);
-		$this->assertStringContainsString('Elemental', $html);
-		$this->assertStringContainsString('&lt;Horde&gt; Officer', $html);
-		$this->assertStringContainsString('Draenor (EU)', $html);
-		$this->assertStringContainsString('<b>612</b>', $html);
-		$this->assertStringContainsString('<b>4321</b>', $html);
-		$this->assertStringContainsString('href="/guild/3/player/7?x=1&amp;y=2"', $html);
-		$this->assertStringContainsString('href="https://worldofwarcraft.blizzard.com/x?a=1&amp;b=2"', $html);
-		$this->assertStringNotContainsString('<html', $html);
+		$this->assertSame('<div class="bbguild-card">rendered</div>', $r->getContent());
+		$v = $this->vars;
+		$this->assertSame('Th&lt;b&gt;rall', $v['PLAYER_NAME']);
+		$this->assertSame('WOW_CARD_LEVEL 80 Orc Shaman', $v['LEVEL_RACE_CLASS']);
+		$this->assertSame('Elemental', $v['SPEC_NAME']);
+		$this->assertSame('Horde', $v['GUILD_NAME']);
+		$this->assertSame('Officer', $v['RANK_NAME']);
+		$this->assertSame('Draenor (EU) · Horde', $v['REALM_LINE']);
+		$this->assertSame(612, $v['ITEM_LEVEL']);
+		$this->assertSame(4321, $v['ACHIEVEMENTS']);
+		$this->assertSame('/guild/3/player/7?x=1&amp;y=2', $v['U_PLAYER']);
+		$this->assertSame('https://worldofwarcraft.blizzard.com/x?a=1&amp;b=2', $v['U_ARMORY']);
+		$this->assertNotSame('', $v['CLASS_COLOUR']);
 	}
 
 	public function test_non_http_armory_url_is_not_linked(): void
 	{
-		$html = $this->make($this->player(['player_armory_url' => 'javascript:alert(1)']))->card(7)->getContent();
-		$this->assertStringNotContainsString('javascript:', $html);
+		$this->make($this->player(['player_armory_url' => 'javascript:alert(1)']))->card(7);
+		$this->assertSame('', $this->vars['U_ARMORY']);
 	}
 
 	private function gear(): array
@@ -125,12 +151,15 @@ class character_card_controller_test extends TestCase
 
 	public function test_gear_plain_without_bbtips(): void
 	{
-		$html = $this->make($this->player(), true, $this->gear())->card(7)->getContent();
+		$gear = $this->gear();
+		$gear[0]['quality'] = 'EPIC';
+		$this->make($this->player(), true, $gear)->card(7);
 
-		$this->assertStringContainsString('<li>Helm &lt;x&gt;</li>', $html);
-		$this->assertStringContainsString('<li>Legs</li>', $html);
-		$this->assertStringNotContainsString('Shirt', $html);
-		$this->assertStringNotContainsString('wowhead', $html);
+		$this->assertCount(2, $this->blocks);
+		$this->assertSame('Helm &lt;x&gt;', $this->blocks[0]['HTML']);
+		$this->assertSame('epic', $this->blocks[0]['QUALITY']);
+		$this->assertSame('Legs', $this->blocks[1]['HTML']);
+		$this->assertSame('common', $this->blocks[1]['QUALITY']);
 	}
 
 	public function test_gear_linked_with_bbtips(): void
@@ -141,9 +170,9 @@ class character_card_controller_test extends TestCase
 				return '<a class="bbtips" href="#' . $id . '">' . $opts['text'] . '</a>';
 			});
 
-		$html = $this->make($this->player(), true, $this->gear(), $linker)->card(7)->getContent();
+		$this->make($this->player(), true, $this->gear(), $linker)->card(7);
 
-		$this->assertStringContainsString('<a class="bbtips" href="#11">Helm <x></a>', $html);
-		$this->assertStringContainsString('href="#14"', $html);
+		$this->assertSame('<a class="bbtips" href="#11">Helm <x></a>', $this->blocks[0]['HTML']);
+		$this->assertStringContainsString('href="#14"', $this->blocks[1]['HTML']);
 	}
 }

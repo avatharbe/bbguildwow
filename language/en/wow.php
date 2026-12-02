@@ -215,7 +215,8 @@ $lang = array_merge(
 
 	// controller/character_card_controller.php (#368)
 	'WOW_CARD_ITEM_LEVEL'   => 'Item level',
-	'WOW_CARD_ACHIEVEMENTS' => 'Achievement points',
+	'WOW_CARD_ACHIEVEMENTS' => 'Achievements',
+	'WOW_CARD_LEVEL'        => 'Level',
 	'WOW_CARD_PROFILE'      => 'Character page',
 	'WOW_CARD_ARMORY'       => 'Armory',
 ));

@@ -1,23 +1,30 @@
-/* Hover card of a main character (#368) */
+/* Hover card of a main character (#368), after the validated mockup */
 .bbguild-card-tip {
 	position: absolute;
 	z-index: 10000;
-	max-width: 280px;
-	padding: 8px 10px;
-	background: #1c1c24;
-	color: #ddd;
-	border: 1px solid #555;
+	width: 270px;
+	max-width: 90vw;
+	padding: 10px 12px;
+	background: #070d1c;
+	color: #fff;
+	border: 1px solid #4a5a7a;
 	border-radius: 4px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, .6);
+	font-family: Verdana, Arial, sans-serif;
 	font-size: 12px;
 	line-height: 1.4;
-	pointer-events: none;
+	text-align: left;
 }
-.bbguild-card-tip a { color: inherit; }
 .bbguild-card-name { font-size: 14px; font-weight: bold; }
-.bbguild-card-title, .bbguild-card-spec, .bbguild-card-realm { color: #aaa; }
-.bbguild-card-guild { color: #6ad; }
-.bbguild-card-stats { margin-top: 4px; }
-.bbguild-card-stats span { margin-right: 10px; }
-.bbguild-card-gear { margin: 6px 0 0; padding: 0; list-style: none; }
-.bbguild-card-links { margin-top: 6px; color: #888; }
+.bbguild-card-name a { color: #fff; text-decoration: none; }
+.bbguild-card-muted { color: #9d9d9d; }
+.bbguild-card-gold, .bbguild-card b.bbguild-card-gold { color: #ffd100; }
+.bbguild-card-gear { margin-top: 6px; border-top: 1px solid #2a3550; padding-top: 6px; }
+.bbguild-card-gear a { color: inherit; }
+.bbguild-q-legendary { color: #ff8000; }
+.bbguild-q-epic { color: #a335ee; }
+.bbguild-q-rare { color: #0070dd; }
+.bbguild-q-uncommon { color: #1eff00; }
+.bbguild-q-common { color: #fff; }
+.bbguild-card-links { margin-top: 8px; font-size: 11px; color: #9d9d9d; }
+.bbguild-card-links a { color: #3fc7eb; }
