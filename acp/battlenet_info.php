@@ -22,7 +22,7 @@ class battlenet_info
 		return array(
 			'filename' => '\avathar\bbguildwow\acp\battlenet_module',
 			'title'    => 'ACP_BBGUILD_MAINPAGE',
-			'version'  => '2.0.0-b1',
+			'version'  => '2.2.0-rc1',
 			'modes'    => array(
 				'battlenet' => array(
 					'title'   => 'ACP_WOW_BATTLENET',
