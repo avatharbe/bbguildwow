@@ -12,7 +12,7 @@ progress in one place.
 [Get it on GitHub](https://github.com/avatharbe/bbguildwow){ .md-button }
 [bbGuild Core](https://github.com/avatharbe/bbguild){ .md-button }
 
-**Version:** 2.1.0 (requires bbGuild core >= 2.1.0)
+**Version:** [![Latest Stable Version](https://img.shields.io/github/v/release/avatharbe/bbguildwow)](https://github.com/avatharbe/bbguildwow/releases) (requires bbGuild core >= 2.2.0-rc1)
 
 ## Features
 
