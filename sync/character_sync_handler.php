@@ -159,7 +159,11 @@ class character_sync_handler implements character_sync_interface
 		$dimensions = $this->imagesize->getImageSize($image_url);
 		if (!is_array($dimensions) || empty($dimensions['width']) || empty($dimensions['height']))
 		{
-			return;
+			$dimensions = $this->fallback_dimensions($image_url);
+			if ($dimensions === null)
+			{
+				return;
+			}
 		}
 
 		$data = array(
@@ -172,6 +176,41 @@ class character_sync_handler implements character_sync_interface
 		$sql = 'UPDATE ' . USERS_TABLE . ' SET ' . $this->db->sql_build_array('UPDATE', $data) .
 			' WHERE user_id = ' . $phpbb_user_id;
 		$this->db->sql_query($sql);
+	}
+
+	/**
+	 * Fallback dimensions when FastImageSize cannot read the image (#60).
+	 * Covers local files (from sync download) and Battle.net CDN URLs
+	 * whose tokens may have expired.
+	 *
+	 * @param string $url
+	 * @return array|null ['width' => int, 'height' => int] or null
+	 */
+	private function fallback_dimensions(string $url): ?array
+	{
+		// Local render: files/bbguildwow/renders/<id>.jpg — standard Battle.net inset render
+		if (strpos($url, 'bbguildwow/renders/') !== false)
+		{
+			return ['width' => 563, 'height' => 840];
+		}
+
+		// Local portrait: files/bbguildwow/portraits/<id>.jpg
+		if (strpos($url, 'bbguildwow/portraits/') !== false)
+		{
+			return ['width' => 168, 'height' => 168];
+		}
+
+		// Battle.net CDN render URL (expired token, still a known size)
+		if (strpos($url, 'render.worldofwarcraft.com') !== false || strpos($url, 'render-') !== false)
+		{
+			if (strpos($url, 'inset') !== false || strpos($url, 'main') !== false)
+			{
+				return ['width' => 563, 'height' => 840];
+			}
+			return ['width' => 168, 'height' => 168];
+		}
+
+		return null;
 	}
 
 	/**

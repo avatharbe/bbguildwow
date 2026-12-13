@@ -342,6 +342,14 @@ abstract class battlenet_resource
 
 		if ($response !== false && $response !== '')
 		{
+			// Guard against oversized responses that would exhaust memory on decode (#59)
+			$max_response_bytes = 8 * 1024 * 1024;
+			if (strlen($response) > $max_response_bytes)
+			{
+				$data['error'] = sprintf('Response too large (%d bytes, limit %d)', strlen($response), $max_response_bytes);
+				return $data;
+			}
+
 			$decoded = json_decode($response, true);
 			if (json_last_error() === JSON_ERROR_NONE)
 			{
