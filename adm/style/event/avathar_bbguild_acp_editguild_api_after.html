@@ -11,10 +11,10 @@
 </dl>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    var rosterUrl = '{{ U_ROSTER_SYNC }}';
-    var specUrl = '{{ U_SPEC_SYNC }}';
-    var portraitUrl = '{{ U_PORTRAIT_SYNC }}';
-    var equipmentUrl = '{{ U_EQUIPMENT_SYNC }}';
+    var rosterUrl = '{{ U_ROSTER_SYNC|e('js') }}';
+    var specUrl = '{{ U_SPEC_SYNC|e('js') }}';
+    var portraitUrl = '{{ U_PORTRAIT_SYNC|e('js') }}';
+    var equipmentUrl = '{{ U_EQUIPMENT_SYNC|e('js') }}';
     var logRow = document.getElementById('wow-sync-log');
     var phases = document.getElementById('wow-sync-phases');
     var armoryBtn = document.querySelector('input[name="armory"]');
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', function() {
         phases.innerHTML = '';
         beginSync();
 
-        startPhase('{{ lang('WOW_PHASE_ROSTER') }}');
+        startPhase('{{ lang('WOW_PHASE_ROSTER')|e('js') }}');
         updatePhase('...');
 
         fetch(rosterUrl).then(function(r) { return r.json(); }).then(function(data) {
@@ -120,9 +120,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             completePhase(data.message + ' \u2713');
 
-            runBatchPhase('{{ lang('WOW_PHASE_SPECS') }}', specUrl, function() {
-                runBatchPhase('{{ lang('WOW_PHASE_PORTRAITS') }}', portraitUrl, function() {
-                    runBatchPhase('{{ lang('WOW_PHASE_EQUIPMENT') }}', equipmentUrl, function() {
+            runBatchPhase('{{ lang('WOW_PHASE_SPECS')|e('js') }}', specUrl, function() {
+                runBatchPhase('{{ lang('WOW_PHASE_PORTRAITS')|e('js') }}', portraitUrl, function() {
+                    runBatchPhase('{{ lang('WOW_PHASE_EQUIPMENT')|e('js') }}', equipmentUrl, function() {
                         endSync();
                     });
                 });
@@ -151,15 +151,15 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch(portraitUrl).then(function(r) { return r.json(); }).then(function(portData) {
                 var needPortraits = !portData.done && portData.remaining > 0;
                 if (needSpecs) {
-                    runBatchPhase('{{ lang('WOW_PHASE_SPECS') }}', specUrl, function() {
+                    runBatchPhase('{{ lang('WOW_PHASE_SPECS')|e('js') }}', specUrl, function() {
                         if (needPortraits) {
-                            runBatchPhase('{{ lang('WOW_PHASE_PORTRAITS') }}', portraitUrl, endSync);
+                            runBatchPhase('{{ lang('WOW_PHASE_PORTRAITS')|e('js') }}', portraitUrl, endSync);
                         } else {
                             endSync();
                         }
                     });
                 } else if (needPortraits) {
-                    runBatchPhase('{{ lang('WOW_PHASE_PORTRAITS') }}', portraitUrl, endSync);
+                    runBatchPhase('{{ lang('WOW_PHASE_PORTRAITS')|e('js') }}', portraitUrl, endSync);
                 } else {
                     endSync();
                 }

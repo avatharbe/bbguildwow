@@ -21,6 +21,7 @@ use avathar\bbguild\model\player\guilds;
 use phpbb\auth\auth;
 use phpbb\db\driver\driver_interface;
 use phpbb\language\language;
+use phpbb\request\request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 class achievement_sync_controller
@@ -52,6 +53,9 @@ class achievement_sync_controller
 	/** @var wow_api */
 	protected $wow_api;
 
+	/** @var request */
+	protected $request;
+
 	/** @var string */
 	protected $players_table;
 
@@ -64,6 +68,7 @@ class achievement_sync_controller
 		log $bbguildlog,
 		auth $auth,
 		language $language,
+		request $request,
 		string $guild_table,
 		string $games_table,
 		string $achievement_table,
@@ -77,6 +82,7 @@ class achievement_sync_controller
 		$this->bbguildlog = $bbguildlog;
 		$this->auth = $auth;
 		$this->language = $language;
+		$this->request = $request;
 		$this->guild_table = $guild_table;
 		$this->games_table = $games_table;
 		$this->achievement_table = $achievement_table;
@@ -87,14 +93,12 @@ class achievement_sync_controller
 
 	/**
 	 * Reject the request unless the current user holds the bbGuild ACP
-	 * permission. These endpoints only ever get *linked* from the ACP
-	 * Edit Guild page, but the route itself has no auth of its own, so
-	 * every action must check explicitly instead of relying on the link
-	 * being hidden.
+	 * permission and the link hash is valid.
 	 *
+	 * @param int $guild_id Guild id from the route, used to verify the hash.
 	 * @return JsonResponse|null Null if authorized, an error response otherwise.
 	 */
-	private function check_auth(): ?JsonResponse
+	private function check_auth(int $guild_id): ?JsonResponse
 	{
 		$this->language->add_lang('wow', 'avathar/bbguildwow');
 
@@ -102,6 +106,13 @@ class achievement_sync_controller
 		{
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_INSUFFICIENT_PERMISSIONS'), 'done' => true), 403);
 		}
+
+		$hash = $this->request->variable('hash', '');
+		if (!check_link_hash($hash, 'bbguildwow_sync_' . $guild_id))
+		{
+			return new JsonResponse(array('error' => 'Invalid link hash', 'done' => true), 403);
+		}
+
 		return null;
 	}
 
@@ -113,7 +124,7 @@ class achievement_sync_controller
 	 */
 	public function sync_categories($guild_id)
 	{
-		if ($auth_error = $this->check_auth())
+		if ($auth_error = $this->check_auth((int) $guild_id))
 		{
 			return $auth_error;
 		}
@@ -187,7 +198,7 @@ class achievement_sync_controller
 	 */
 	public function sync_achievements($guild_id)
 	{
-		if ($auth_error = $this->check_auth())
+		if ($auth_error = $this->check_auth((int) $guild_id))
 		{
 			return $auth_error;
 		}
@@ -275,7 +286,7 @@ class achievement_sync_controller
 	 */
 	public function sync_player_achievements($guild_id)
 	{
-		if ($auth_error = $this->check_auth())
+		if ($auth_error = $this->check_auth((int) $guild_id))
 		{
 			return $auth_error;
 		}

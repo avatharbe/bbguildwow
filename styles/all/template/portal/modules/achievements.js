@@ -5,6 +5,10 @@
 	var $level2 = $('#achiev-level2');
 	var $overlay = $('#achiev-modal-overlay');
 
+	function safeIcon(name) {
+		return (name && /^[\w-]+$/.test(name)) ? name : '';
+	}
+
 	function loadCategory(id, name) {
 		$('#achiev-list-heading').text(name);
 		$('#achiev-list-content').html('<p>Loading...</p>');
@@ -19,16 +23,17 @@
 				for (var i = 0; i < data.achievements.length; i++) {
 					var a = data.achievements[i];
 					var cls = a.completed ? 'achiev-row' : 'achiev-row achiev-incomplete';
-					var icon = a.icon ? '<img src="https://render.worldofwarcraft.com/icons/36/' + a.icon + '.jpg" width="36" height="36" alt="" />' : '';
+					var iconName = safeIcon(a.icon);
+					var icon = iconName ? '<img src="https://render.worldofwarcraft.com/icons/36/' + iconName + '.jpg" width="36" height="36" alt="" />' : '';
 					var date = a.completed ? a.completed_date : '';
-					html += '<div class="' + cls + '" data-achievement-id="' + a.id + '">' +
+					html += '<div class="' + cls + '" data-achievement-id="' + parseInt(a.id, 10) + '">' +
 						'<span class="achiev-row-icon">' + icon + '</span>' +
 						'<span class="achiev-row-info">' +
 							'<strong>' + $('<span>').text(a.title).html() + '</strong>' +
 							'<span class="achiev-row-desc">' + $('<span>').text(a.description).html() + '</span>' +
 						'</span>' +
 						'<span class="achiev-row-meta">' +
-							(a.points ? '<span class="achiev-points-badge">' + a.points + '</span>' : '') +
+							(a.points ? '<span class="achiev-points-badge">' + parseInt(a.points, 10) + '</span>' : '') +
 							(date ? '<span class="achiev-row-date">' + date + '</span>' : '') +
 						'</span>' +
 					'</div>';
@@ -45,14 +50,15 @@
 		$overlay.show();
 
 		$.get(bbguild_achiev_detail_url + id, function(data) {
-			var icon = data.icon ? '<img src="https://render.worldofwarcraft.com/icons/56/' + data.icon + '.jpg" width="56" height="56" alt="" />' : '';
+			var iconName = safeIcon(data.icon);
+			var icon = iconName ? '<img src="https://render.worldofwarcraft.com/icons/56/' + iconName + '.jpg" width="56" height="56" alt="" />' : '';
 			var date = data.completed ? data.completed_date : '';
 
 			var html = '<div class="achiev-detail-header">' +
 				'<span class="achiev-detail-icon">' + icon + '</span>' +
 				'<div class="achiev-detail-title">' +
 					'<h3>' + $('<span>').text(data.title).html() + '</h3>' +
-					(data.points ? '<span class="achiev-points-badge achiev-points-lg">' + data.points + '</span>' : '') +
+					(data.points ? '<span class="achiev-points-badge achiev-points-lg">' + parseInt(data.points, 10) + '</span>' : '') +
 				'</div>' +
 			'</div>' +
 			'<p class="achiev-detail-desc">' + $('<span>').text(data.description).html() + '</p>';

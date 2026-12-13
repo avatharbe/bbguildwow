@@ -93,6 +93,11 @@
 
 <script type="text/javascript">
     // <![CDATA[
+    var achiev_msg = {
+        title_empty: '{{ MSG_TITLE_EMPTY|e('js') }}',
+        id_empty: '{{ MSG_ID_EMPTY|e('js') }}',
+        desc_empty: '{{ MSG_DESCRIPTION_EMPTY|e('js') }}'
+    };
     function check_form()
     {
 
@@ -102,19 +107,19 @@
 
         if (title.length < 2)
         {
-            alert('{{ MSG_TITLE_EMPTY }}');
+            alert(achiev_msg.title_empty);
             return false;
         }
 
         if (achievement_id.length < 1)
         {
-            alert('{{ MSG_ID_EMPTY }}');
+            alert(achiev_msg.id_empty);
             return false;
         }
 
         if (description.length < 2)
         {
-            alert('{{ MSG_DESCRIPTION_EMPTY }}');
+            alert(achiev_msg.desc_empty);
             return false;
         }
 

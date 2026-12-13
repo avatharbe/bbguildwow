@@ -229,7 +229,7 @@
 		var bar = document.querySelector('.achievements-total .bar');
 		var contents = document.querySelector('.achievements-total .bar-contents strong');
 		if (bar) bar.style.width = pct + '%';
-		if (contents) contents.innerHTML = completed + ' / ' + total + ' ({{ ACHIEV_POINTS }} {{ lang('ACHIEV_POINTS_TOTAL') }})';
+		if (contents) contents.textContent = completed + ' / ' + total + ' ({{ ACHIEV_POINTS|e('js') }} {{ lang('ACHIEV_POINTS_TOTAL')|e('js') }})';
 	}
 
 	var hideCheckbox = document.getElementById('achiev-hide-empty');

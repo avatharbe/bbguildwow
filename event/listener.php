@@ -270,15 +270,16 @@ class listener implements EventSubscriberInterface
 
 		if ($row)
 		{
+			$sync_hash = generate_link_hash('bbguildwow_sync_' . $guild_id);
 			$this->template->assign_vars(array(
 				'ARMORY_URL'        => $row['guildarmoryurl'],
-				'U_ROSTER_SYNC'     => $this->helper->route('avathar_bbguildwow_sync_roster', array('guild_id' => $guild_id)),
-				'U_SPEC_SYNC'       => $this->helper->route('avathar_bbguildwow_sync_specs', array('guild_id' => $guild_id)),
-				'U_PORTRAIT_SYNC'   => $this->helper->route('avathar_bbguildwow_sync_portraits', array('guild_id' => $guild_id)),
-				'U_CATEGORY_SYNC'   => $this->helper->route('avathar_bbguildwow_sync_categories', array('guild_id' => $guild_id)),
-				'U_ACHIEV_SYNC'     => $this->helper->route('avathar_bbguildwow_sync_achievements', array('guild_id' => $guild_id)),
-				'U_PLAYER_ACHIEV_SYNC' => $this->helper->route('avathar_bbguildwow_sync_player_achievements', array('guild_id' => $guild_id)),
-				'U_EQUIPMENT_SYNC'  => $this->helper->route('avathar_bbguildwow_sync_equipment', array('guild_id' => $guild_id)),
+				'U_ROSTER_SYNC'     => $this->helper->route('avathar_bbguildwow_sync_roster', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
+				'U_SPEC_SYNC'       => $this->helper->route('avathar_bbguildwow_sync_specs', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
+				'U_PORTRAIT_SYNC'   => $this->helper->route('avathar_bbguildwow_sync_portraits', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
+				'U_CATEGORY_SYNC'   => $this->helper->route('avathar_bbguildwow_sync_categories', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
+				'U_ACHIEV_SYNC'     => $this->helper->route('avathar_bbguildwow_sync_achievements', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
+				'U_PLAYER_ACHIEV_SYNC' => $this->helper->route('avathar_bbguildwow_sync_player_achievements', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
+				'U_EQUIPMENT_SYNC'  => $this->helper->route('avathar_bbguildwow_sync_equipment', array('guild_id' => $guild_id, 'hash' => $sync_hash)),
 			));
 		}
 	}

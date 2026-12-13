@@ -127,7 +127,7 @@
 <script>
 (function() {
 	'use strict';
-	var statsUrl = '{{ WOW_STATS_URL }}';
+	var statsUrl = '{{ WOW_STATS_URL|e('js') }}';
 	if (!statsUrl) { return; }
 
 	function esc(s) {
