@@ -21,10 +21,18 @@ class character_avatar_driver extends \phpbb\avatar\driver\driver
 	/**
 	 * {@inheritdoc}
 	 */
+	public function get_config_name()
+	{
+		return 'bbguildwow_character';
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function get_data($row)
 	{
 		return array(
-			'src'    => $row['avatar'],
+			'src'    => $this->path_helper->get_web_root_path() . $row['avatar'],
 			'width'  => $row['avatar_width'],
 			'height' => $row['avatar_height'],
 		);

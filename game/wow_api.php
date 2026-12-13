@@ -630,6 +630,7 @@ class wow_api implements game_api_interface
 		);
 		$data = isset($response['response']) ? $response['response'] : null;
 		$http_code = isset($response['response_headers']['http_code']) ? (int) $response['response_headers']['http_code'] : 0;
+		unset($response);
 
 		if (!is_array($data) || isset($data['code']))
 		{
@@ -646,6 +647,7 @@ class wow_api implements game_api_interface
 					' WHERE player_id = ' . (int) $player['player_id']);
 			}
 
+			unset($data);
 			return array('success' => false, 'error_code' => $error_code, 'stop_batch' => $http_code >= 500);
 		}
 
@@ -654,6 +656,7 @@ class wow_api implements game_api_interface
 		{
 			$spec_name = $data['active_specialization']['name'];
 		}
+		unset($data);
 
 		$success = true;
 		$error_code = null;
@@ -731,6 +734,7 @@ class wow_api implements game_api_interface
 		);
 		$data = isset($response['response']) ? $response['response'] : null;
 		$http_code = isset($response['response_headers']['http_code']) ? (int) $response['response_headers']['http_code'] : 0;
+		unset($response);
 
 		if (!is_array($data) || isset($data['code']) || !isset($data['equipped_items']))
 		{
@@ -764,6 +768,7 @@ class wow_api implements game_api_interface
 				)));
 			}
 
+			unset($data);
 			return array('success' => false, 'error_code' => $error_code, 'stop_batch' => $http_code >= 500);
 		}
 
@@ -800,6 +805,7 @@ class wow_api implements game_api_interface
 				$this->db->sql_query('INSERT INTO ' . $stat_table . ' ' . $this->db->sql_build_array('INSERT', $stat_ary));
 			}
 		}
+		unset($data);
 
 		return array('success' => true, 'error_code' => null, 'stop_batch' => false);
 	}
@@ -825,6 +831,7 @@ class wow_api implements game_api_interface
 		$response = $api->character->getCharacterMedia($player['player_realm'], $player['player_name']);
 		$data = isset($response['response']) ? $response['response'] : null;
 		$http_code = isset($response['response_headers']['http_code']) ? (int) $response['response_headers']['http_code'] : 0;
+		unset($response);
 
 		if (!is_array($data) || isset($data['code']))
 		{
@@ -841,6 +848,7 @@ class wow_api implements game_api_interface
 					' WHERE player_id = ' . (int) $player['player_id']);
 			}
 
+			unset($data);
 			return array('success' => false, 'error_code' => $error_code, 'stop_batch' => $http_code >= 500);
 		}
 
@@ -858,16 +866,12 @@ class wow_api implements game_api_interface
 					}
 					else if ($asset['key'] === 'main-raw')
 					{
-						// Confirmed live against the real Character Media API --
-						// the full-body render asset is keyed 'main-raw', not
-						// 'main' (which this code checked for before and never
-						// matched, so player_render_url stayed empty for every
-						// character regardless of how many times this synced).
 						$render_url = $asset['value'];
 					}
 				}
 			}
 		}
+		unset($data);
 
 		if (empty($avatar_url))
 		{
@@ -919,6 +923,7 @@ class wow_api implements game_api_interface
 		);
 		$data = isset($response['response']) ? $response['response'] : null;
 		$http_code = isset($response['response_headers']['http_code']) ? (int) $response['response_headers']['http_code'] : 0;
+		unset($response);
 
 		if (!is_array($data) || isset($data['code']))
 		{
@@ -928,28 +933,19 @@ class wow_api implements game_api_interface
 				$error_code = 'unknown';
 			}
 
+			unset($data);
 			return array('success' => false, 'error_code' => $error_code, 'stop_batch' => $http_code >= 500);
 		}
 
 		if ($this->achievement_model === null)
 		{
-			// Misconfiguration (set_achievement_model() never called) --
-			// not a per-character problem, so stop the whole batch rather
-			// than burning API calls on every remaining player only to
-			// fail the same way each time.
+			unset($data);
 			return array('success' => false, 'error_code' => 'unknown', 'stop_batch' => true);
 		}
 
-		// achievement_model is a shared service instance -- game_id must be
-		// set on every call, not assumed left over from some other
-		// consumer (or unset entirely, which is what actually happened
-		// here: ensure_achievement_stubs() then tries to INSERT a stub
-		// row with game_id=null, violating bb_achievement's NOT NULL
-		// constraint. Caught by manually exercising this against the real
-		// local board, not by the unit tests, which mock achievement_model
-		// entirely and so never touch its real game_id state.
 		$this->achievement_model->setGameId('wow');
 		$result = $this->achievement_model->set_player_achievements((int) $player['player_id'], $data);
+		unset($data);
 
 		return array('success' => $result['success'], 'error_code' => $result['success'] ? null : 'unknown', 'stop_batch' => false);
 	}

@@ -122,10 +122,10 @@ class character_sync_handler implements character_sync_interface
 			return;
 		}
 
-		$image_url = $this->usable_image_url($player_row['player_render_url']);
+		$image_url = $this->usable_image_url($player_row['player_portrait_url']);
 		if ($image_url === '')
 		{
-			$image_url = $this->usable_image_url($player_row['player_portrait_url']);
+			$image_url = $this->usable_image_url($player_row['player_render_url']);
 		}
 
 		if ($image_url === '')
@@ -150,7 +150,6 @@ class character_sync_handler implements character_sync_interface
 			return;
 		}
 
-		// Already showing this image: no Battle.net/image fetch, no write.
 		if ($is_ours && (string) $user_row['user_avatar'] === $image_url)
 		{
 			return;

@@ -58,6 +58,7 @@ class main_character_listener implements EventSubscriberInterface
 		return [
 			'avathar.bbguild.main_character_display' => 'on_display',
 			'avathar.bbguild.main_character_changed' => 'on_main_changed',
+			'avathar.bbguild.character_claim'         => 'on_claim',
 		];
 	}
 
@@ -73,6 +74,20 @@ class main_character_listener implements EventSubscriberInterface
 		if ($user_id > 0 && $new_player_id > 0)
 		{
 			$this->sync_handler->apply_avatar($new_player_id, $user_id);
+		}
+	}
+
+	/**
+	 * A character was claimed: apply its portrait as the forum avatar
+	 * when the member has no avatar yet (#60).
+	 */
+	public function on_claim($event)
+	{
+		$player_id = (int) $event['player_id'];
+		$user_id = (int) $event['user_id'];
+		if ($player_id > 0 && $user_id > 0)
+		{
+			$this->sync_handler->apply_avatar($player_id, $user_id, false);
 		}
 	}
 

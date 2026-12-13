@@ -163,8 +163,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else {
                     endSync();
                 }
-            });
-        });
+            }).catch(function() { endSync(); });
+        }).catch(function() { endSync(); });
     }
 });
 </script>
