@@ -15,6 +15,11 @@ bbGuild WoW is the World of Warcraft plugin for bbGuild, a guild management exte
 - **WoW Factions** - Alliance and Horde with faction-based guild styling
 - **WoW Classic Support** - Retail, Classic Era, Classic Progression, and Classic Anniversary editions with edition-aware API namespaces
 - **Battle.net API** - OAuth 2.0 guild roster sync, character profiles, specializations, armory links, and portrait images
+- **Character Forum Avatars** - Claimed WoW characters automatically set the linked forum user's avatar to their Battle.net portrait, served through a dedicated asset controller
+- **Character Hover Card** - Hovering a member's main character in a forum post shows an AJAX tooltip with class, spec, item level, achievements, equipped gear (with bbTips tooltips), and links to the character profile and armory
+- **Main Character Display** - A member's main WoW character appears in the forum post profile sidebar with class colour, faction icon, level, achievement points, and item level
+- **Player Detail Tabs** - Character page includes tabbed views for Talents, Raid Progression, and PVP stats alongside the core Character tab
+- **Player Statistics** - Aggregated player statistics across the guild roster
 - **Achievement Browser** - 3-level drill-down: category cards with SVG progress rings, achievement lists, and detail modals via AJAX
 - **Gear Tooltips** - Equipped items render through bbTips' item-anchor builder, with captured enchant/gem/bonus IDs so tooltips reflect a character's actual itemization, not just the base item
 - **Per-Character Sync** - Implements bbGuild core's character-sync scheduler contract, so a background cron keeps specs/equipment/portraits fresh incrementally alongside the existing manual full-sync buttons
