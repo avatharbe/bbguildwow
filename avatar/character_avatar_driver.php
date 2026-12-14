@@ -31,8 +31,23 @@ class character_avatar_driver extends \phpbb\avatar\driver\driver
 	 */
 	public function get_data($row)
 	{
+		$root = $this->path_helper->get_web_root_path();
+		$avatar = (string) $row['avatar'];
+
+		// Route through the asset controller so the files/ .htaccess
+		// deny-all rule doesn't block the image on production installs.
+		if (preg_match('#bbguildwow/(portraits|renders)/(\d+)\.\w+$#', $avatar, $m))
+		{
+			$route = ($m[1] === 'renders') ? 'render' : 'portrait';
+			$src = $root . 'app.' . $this->php_ext . '/bbguildwow/' . $route . '/' . $m[2];
+		}
+		else
+		{
+			$src = $root . $avatar;
+		}
+
 		return array(
-			'src'    => $this->path_helper->get_web_root_path() . $row['avatar'],
+			'src'    => $src,
 			'width'  => $row['avatar_width'],
 			'height' => $row['avatar_height'],
 		);
