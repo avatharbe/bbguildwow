@@ -14,7 +14,8 @@
  * previously reachable by anyone with the URL, letting an anonymous or
  * non-admin visitor trigger guild-roster overwrites, achievement-category
  * rebuilds, and Battle.net API calls. Every route now requires the
- * a_bbguild ACP permission, checked before any guild lookup or API work.
+ * a_bbguild ACP permission and a valid session-bound link hash (CSRF
+ * protection), checked before any guild lookup or API work.
  *
  * The routes take a guild_id but the permission check happens first, so
  * a non-existent guild_id is sufficient here — no guild/game fixture is
@@ -82,13 +83,30 @@ class avathar_bbguildwow_sync_routes_authz_test extends phpbb_functional_test_ca
 	{
 		$this->login('admin');
 
+		$hash = $this->get_sync_link_hash(1);
+
 		foreach ($this->sync_route_paths() as $path)
 		{
-			self::request('GET', $path, array(), false);
+			self::request('GET', $path . '?hash=' . $hash, array(), false);
 			$status = self::$client->getResponse()->getStatus();
 			$this->assertNotEquals(403, $status, "Admin request to $path was rejected by the permission gate.");
 		}
 
 		$this->logout();
+	}
+
+	/**
+	 * Compute the link hash the sync endpoints expect, matching
+	 * generate_link_hash('bbguildwow_sync_' . $guild_id).
+	 */
+	private function get_sync_link_hash(int $guild_id): string
+	{
+		$db = $this->get_db();
+		$sql = 'SELECT user_form_salt FROM ' . USERS_TABLE . " WHERE username = 'admin'";
+		$result = $db->sql_query($sql);
+		$salt = $db->sql_fetchfield('user_form_salt');
+		$db->sql_freeresult($result);
+
+		return substr(sha1($salt . 'bbguildwow_sync_' . $guild_id), 0, 8);
 	}
 }
