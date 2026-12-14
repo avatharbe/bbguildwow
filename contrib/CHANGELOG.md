@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0-rc2 14/12/2026
+  - [FIX] Character forum avatars returned 403 on production installs (#60): `character_avatar_driver::get_data()` returned the raw `files/bbguildwow/portraits/<id>.jpg` path, which is blocked by phpBB's `files/.htaccess` deny-all rule. Now routes portrait and render URLs through the asset controller (`app.php/bbguildwow/portrait/<id>`).
+  - [FIX] `apply_avatar()` only filled empty avatars, even when the main character changed (#60): when a member switches their main character, the forum avatar is now always replaced. Claim still only fills an empty avatar slot.
+
 ## 2.2.0-rc1 13/12/2026
   - [NEW] WoW details next to posts and on the profile (avatharbe/bbguild#368): the main character's class colour and achievement points (the same total as the achievements tab) are shown next to posts and on the profile; the average item level is shown on the hover card; the render is used for the forum avatar. `BBGUILD_CHAR_ITEM_LEVEL` and `BBGUILD_CHAR_RENDER` are also available to styles through bbGuild's character display event. Requires bbGuild 2.2.0.
   - [NEW] Character hover card (avatharbe/bbguild#368): hovering a character name shows a card loaded from `/guild/character/{player_id}/card` (needs the `u_bbguild` permission; non-WoW characters return 404). Gear links use bbTips for Wowhead tooltips when bbTips is installed, plain item names otherwise. Card labels are translated into de, fr, it, nl, pl and es_x_tu.
