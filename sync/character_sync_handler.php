@@ -144,8 +144,12 @@ class character_sync_handler implements character_sync_interface
 			return;
 		}
 
+		$has_avatar = $user_row['user_avatar_type'] !== '';
 		$is_ours = $user_row['user_avatar_type'] === self::AVATAR_DRIVER_NAME;
-		if ($user_row['user_avatar_type'] !== '' && !($is_ours && $replace_own))
+
+		// replace_own=false (claim): only set when user has no avatar at all.
+		// replace_own=true  (main changed): replace any existing avatar.
+		if ($has_avatar && !$replace_own && !$is_ours)
 		{
 			return;
 		}

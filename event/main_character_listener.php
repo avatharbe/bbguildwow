@@ -64,8 +64,8 @@ class main_character_listener implements EventSubscriberInterface
 
 	/**
 	 * The member picked another main character: the character avatar
-	 * follows, unless the member has an avatar of their own (checked by
-	 * the handler). No new main (0): the avatar is left as it is.
+	 * follows, replacing any existing avatar. No new main (0): the
+	 * avatar is left as it is.
 	 */
 	public function on_main_changed($event)
 	{
