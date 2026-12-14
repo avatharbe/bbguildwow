@@ -288,7 +288,30 @@ class character_sync_handler_test extends TestCase
 		$this->assertSame('https://r.example/a.jpg', $this->update_calls[0]['user_avatar']);
 	}
 
-	public function test_null_resolver_does_not_replace_character_avatar(): void
+	public function test_null_resolver_updates_own_character_avatar(): void
+	{
+		$this->wow_api = $this->createMock(\avathar\bbguildwow\game\wow_api::class);
+		$this->wow_api->method('sync_character')->willReturn(true);
+		$this->db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$this->imagesize = $this->createMock(\FastImageSize\FastImageSize::class);
+		$this->imagesize->method('getImageSize')->willReturn(array('width' => 10, 'height' => 10));
+		$this->update_calls = array();
+		$this->db->method('sql_build_array')->willReturnCallback(function ($mode, $data) {
+			$this->update_calls[] = $data;
+			return "SET 'x'";
+		});
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'wow', 'player_render_url' => 'https://r.example/new.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => 'https://r.example/old.jpg', 'user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
+		);
+		$handler = new character_sync_handler($this->wow_api, $this->db, $this->imagesize, 'phpbb_bb_players');
+
+		$handler->sync_character($this->player_row(array('phpbb_user_id' => 5)));
+		$this->assertCount(1, $this->update_calls);
+		$this->assertSame('https://r.example/new.jpg', $this->update_calls[0]['user_avatar']);
+	}
+
+	public function test_null_resolver_does_not_replace_user_chosen_avatar(): void
 	{
 		$this->wow_api = $this->createMock(\avathar\bbguildwow\game\wow_api::class);
 		$this->wow_api->method('sync_character')->willReturn(true);
@@ -298,7 +321,7 @@ class character_sync_handler_test extends TestCase
 		$this->db->expects($this->never())->method('sql_build_array');
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
 			array('game_id' => 'wow', 'player_render_url' => 'https://r.example/new.jpg', 'player_portrait_url' => ''),
-			array('user_avatar' => 'https://r.example/old.jpg', 'user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
+			array('user_avatar' => 'https://r.example/custom.jpg', 'user_avatar_type' => 'avatar.driver.upload')
 		);
 		$handler = new character_sync_handler($this->wow_api, $this->db, $this->imagesize, 'phpbb_bb_players');
 
