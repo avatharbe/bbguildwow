@@ -52,6 +52,12 @@ class avathar_bbguildwow_roster_sync_test extends phpbb_functional_test_case
 				public function add_lang($lang_set, $ext_name = null) {}
 			});
 		}
+
+		$prefix = self::$config['table_prefix'];
+		if (!$phpbb_container->hasParameter('avathar.bbguild.tables.bb_guild'))
+		{
+			$phpbb_container->setParameter('avathar.bbguild.tables.bb_guild', $prefix . 'bb_guild');
+		}
 	}
 
 	protected function tearDown(): void

@@ -107,6 +107,6 @@ class avathar_bbguildwow_sync_routes_authz_test extends phpbb_functional_test_ca
 		$salt = $db->sql_fetchfield('user_form_salt');
 		$db->sql_freeresult($result);
 
-		return substr(sha1($salt . 'bbguildwow_sync_' . $guild_id), 0, 8);
+		return substr(hash_hmac('sha256', 'bbguildwow_sync_' . $guild_id, $salt), 0, 16);
 	}
 }
