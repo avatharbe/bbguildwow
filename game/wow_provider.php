@@ -31,16 +31,49 @@ class wow_provider implements game_provider_interface, specialization_provider_i
 	/** @var \phpbb\extension\manager */
 	private $ext_manager;
 
+	/** @var string WoW edition: retail, forever, classic_era, classic_prog, classic_ann */
+	private $edition;
+
 	/**
 	 * @param wow_installer             $installer
 	 * @param wow_api                   $api
 	 * @param \phpbb\extension\manager  $ext_manager
+	 * @param string                    $edition
 	 */
-	public function __construct(wow_installer $installer, wow_api $api, \phpbb\extension\manager $ext_manager)
+	public function __construct(wow_installer $installer, wow_api $api, \phpbb\extension\manager $ext_manager, string $edition = 'retail')
 	{
 		$this->installer = $installer;
 		$this->api = $api;
 		$this->ext_manager = $ext_manager;
+		$this->edition = $edition;
+	}
+
+	public function get_edition(): string
+	{
+		return $this->edition;
+	}
+
+	public static function edition_from_game_id(string $game_id): string
+	{
+		if ($game_id === 'wow')
+		{
+			return 'retail';
+		}
+		if (strpos($game_id, 'wow_') === 0)
+		{
+			return substr($game_id, 4);
+		}
+		return 'retail';
+	}
+
+	public static function is_wow_game(string $game_id): bool
+	{
+		return $game_id === 'wow' || strpos($game_id, 'wow_') === 0;
+	}
+
+	public static function game_id_for_edition(string $edition): string
+	{
+		return $edition === 'retail' ? 'wow' : 'wow_' . $edition;
 	}
 
 	/**
@@ -92,7 +125,11 @@ class wow_provider implements game_provider_interface, specialization_provider_i
 	);
 
 	private const LANG_FALLBACK = array(
-		'WOW_PROVIDER_GAME_NAME'   => 'World of Warcraft',
+		'WOW_PROVIDER_GAME_NAME'               => 'World of Warcraft',
+		'WOW_PROVIDER_GAME_NAME_FOREVER'       => 'WoW Forever',
+		'WOW_PROVIDER_GAME_NAME_CLASSIC_ERA'   => 'WoW Classic Era',
+		'WOW_PROVIDER_GAME_NAME_CLASSIC_PROG'  => 'WoW Classic (Progression)',
+		'WOW_PROVIDER_GAME_NAME_CLASSIC_ANN'   => 'WoW Classic (Anniversary)',
 		'WOW_PROVIDER_SPEC_LABEL'  => 'Specialization',
 		'WOW_PROVIDER_ARMOR_CLOTH'   => 'Cloth',
 		'WOW_PROVIDER_ARMOR_LEATHER' => 'Leather',
@@ -105,7 +142,7 @@ class wow_provider implements game_provider_interface, specialization_provider_i
 	 */
 	public function get_game_id(): string
 	{
-		return 'wow';
+		return self::game_id_for_edition($this->edition);
 	}
 
 	/**
@@ -113,6 +150,10 @@ class wow_provider implements game_provider_interface, specialization_provider_i
 	 */
 	public function get_game_name(): string
 	{
+		if ($this->edition !== 'retail')
+		{
+			return $this->lang('WOW_PROVIDER_GAME_NAME_' . strtoupper($this->edition));
+		}
 		return $this->lang('WOW_PROVIDER_GAME_NAME');
 	}
 

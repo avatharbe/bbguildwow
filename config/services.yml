@@ -9,6 +9,43 @@ services:
             - '@cache.driver'
             - '@config'
             - '@user'
+            - 'retail'
+
+    avathar.bbguildwow.installer.forever:
+        class: avathar\bbguildwow\game\wow_installer
+        arguments:
+            - '@dbal.conn'
+            - '@cache.driver'
+            - '@config'
+            - '@user'
+            - 'forever'
+
+    avathar.bbguildwow.installer.classic_era:
+        class: avathar\bbguildwow\game\wow_installer
+        arguments:
+            - '@dbal.conn'
+            - '@cache.driver'
+            - '@config'
+            - '@user'
+            - 'classic_era'
+
+    avathar.bbguildwow.installer.classic_prog:
+        class: avathar\bbguildwow\game\wow_installer
+        arguments:
+            - '@dbal.conn'
+            - '@cache.driver'
+            - '@config'
+            - '@user'
+            - 'classic_prog'
+
+    avathar.bbguildwow.installer.classic_ann:
+        class: avathar\bbguildwow\game\wow_installer
+        arguments:
+            - '@dbal.conn'
+            - '@cache.driver'
+            - '@config'
+            - '@user'
+            - 'classic_ann'
 
     avathar.bbguildwow.api:
         class: avathar\bbguildwow\game\wow_api
@@ -29,6 +66,55 @@ services:
             - '@avathar.bbguildwow.installer'
             - '@avathar.bbguildwow.api'
             - '@ext.manager'
+            - 'retail'
+        calls:
+            - [set_language, ['@language']]
+        tags:
+            - { name: bbguild.game_provider }
+
+    avathar.bbguildwow.provider.forever:
+        class: avathar\bbguildwow\game\wow_provider
+        arguments:
+            - '@avathar.bbguildwow.installer.forever'
+            - '@avathar.bbguildwow.api'
+            - '@ext.manager'
+            - 'forever'
+        calls:
+            - [set_language, ['@language']]
+        tags:
+            - { name: bbguild.game_provider }
+
+    avathar.bbguildwow.provider.classic_era:
+        class: avathar\bbguildwow\game\wow_provider
+        arguments:
+            - '@avathar.bbguildwow.installer.classic_era'
+            - '@avathar.bbguildwow.api'
+            - '@ext.manager'
+            - 'classic_era'
+        calls:
+            - [set_language, ['@language']]
+        tags:
+            - { name: bbguild.game_provider }
+
+    avathar.bbguildwow.provider.classic_prog:
+        class: avathar\bbguildwow\game\wow_provider
+        arguments:
+            - '@avathar.bbguildwow.installer.classic_prog'
+            - '@avathar.bbguildwow.api'
+            - '@ext.manager'
+            - 'classic_prog'
+        calls:
+            - [set_language, ['@language']]
+        tags:
+            - { name: bbguild.game_provider }
+
+    avathar.bbguildwow.provider.classic_ann:
+        class: avathar\bbguildwow\game\wow_provider
+        arguments:
+            - '@avathar.bbguildwow.installer.classic_ann'
+            - '@avathar.bbguildwow.api'
+            - '@ext.manager'
+            - 'classic_ann'
         calls:
             - [set_language, ['@language']]
         tags:

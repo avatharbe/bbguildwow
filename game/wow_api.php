@@ -1609,13 +1609,13 @@ class wow_api implements game_api_interface
 		// other single-character wow_api method threads $edition explicitly;
 		// omitting it here would 404 every request for Classic-edition guilds
 		// forever, since the Battle.net namespace differs per edition (#362).
-		$sql = 'SELECT game_edition FROM ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') .
+		$sql = 'SELECT game_id FROM ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') .
 			' WHERE id = ' . (int) $player_row['player_guild_id'];
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Forever stores the ruleset name in player_realm for display, but the
 		// API needs an empty realm to build the correct path. Override it here
@@ -1999,12 +1999,12 @@ class wow_api implements game_api_interface
 		$phpbb_container->get('language')->add_lang('admin', 'avathar/bbguild');
 
 		// Resolve the guild's edition for armory URLs and realm handling
-		$sql = 'SELECT game_edition FROM ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') .
+		$sql = 'SELECT game_id FROM ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') .
 			' WHERE id = ' . (int) $guild_id;
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
-		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 		$is_forever = ($edition === 'forever');
 		$level_cap = isset(wow_provider::EDITION_LEVEL_CAP[$edition]) ? wow_provider::EDITION_LEVEL_CAP[$edition] : PHP_INT_MAX;
 

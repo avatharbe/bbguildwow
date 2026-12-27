@@ -92,7 +92,7 @@ class character_stats_controller
 
 		$player_id = (int) $player_id;
 
-		$sql = 'SELECT p.game_id, p.player_name, p.player_realm, p.player_region, g.game_edition
+		$sql = 'SELECT p.game_id, p.player_name, p.player_realm, p.player_region, g.game_id AS guild_game_id
 			FROM ' . $this->players_table . ' p
 			LEFT JOIN ' . $this->guild_table . ' g ON g.id = p.player_guild_id
 			WHERE p.player_id = ' . $player_id;
@@ -100,7 +100,7 @@ class character_stats_controller
 		$row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$row || $row['game_id'] !== 'wow')
+		if (!$row || !\avathar\bbguildwow\game\wow_provider::is_wow_game($row['game_id']))
 		{
 			return new JsonResponse(array('error' => 'not_found'), 404);
 		}
@@ -108,7 +108,7 @@ class character_stats_controller
 		$name = $row['player_name'];
 		$realm = $row['player_realm'];
 		$region = $row['player_region'];
-		$edition = !empty($row['game_edition']) ? $row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : $row['game_id']);
 		$is_retail = ($edition === 'retail');
 
 		return new JsonResponse(array(

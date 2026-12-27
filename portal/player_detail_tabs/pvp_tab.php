@@ -75,7 +75,7 @@ class pvp_tab implements player_detail_tab_interface
 
 	public function render(int $player_id): ?string
 	{
-		$sql = 'SELECT p.player_name, p.player_realm, p.player_region, g.game_edition
+		$sql = 'SELECT p.player_name, p.player_realm, p.player_region, g.game_id AS guild_game_id
 			FROM ' . $this->players_table . ' p
 			LEFT JOIN ' . $this->guild_table . ' g ON g.id = p.player_guild_id
 			WHERE p.player_id = ' . (int) $player_id;
@@ -88,7 +88,7 @@ class pvp_tab implements player_detail_tab_interface
 			return null;
 		}
 
-		$edition = !empty($row['game_edition']) ? $row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
 		$honor_level = 0;
 
 		if ($edition === 'retail')

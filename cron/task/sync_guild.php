@@ -167,7 +167,7 @@ class sync_guild extends \phpbb\cron\task\base
 	 */
 	private function get_wow_guilds(): array
 	{
-		$sql = 'SELECT id, name, realm, region, min_armory, game_edition FROM ' . $this->guild_table . " WHERE game_id = 'wow'";
+		$sql = 'SELECT id, name, realm, region, min_armory, game_id FROM ' . $this->guild_table . " WHERE game_id = 'wow' OR game_id LIKE 'wow\\_%'";
 		$result = $this->db->sql_query($sql);
 
 		$guilds = array();
@@ -193,7 +193,7 @@ class sync_guild extends \phpbb\cron\task\base
 	{
 		$guild_id = (int) $guild_row['id'];
 		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
-		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		try
 		{
@@ -271,7 +271,7 @@ class sync_guild extends \phpbb\cron\task\base
 	{
 		$guild_id = (int) $guild_row['id'];
 		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
-		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		try
 		{

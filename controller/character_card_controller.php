@@ -115,7 +115,7 @@ class character_card_controller
 
 		$sql = 'SELECT p.player_id, p.game_id, p.player_name, p.player_title, p.player_level, p.player_realm,
 				p.player_region, p.player_armory_url, p.player_class_id, p.player_guild_id,
-				g.name AS guild_name, g.game_edition, rk.rank_name, f.faction_name, sp.spec_name,
+				g.name AS guild_name, g.game_id AS guild_game_id, rk.rank_name, f.faction_name, sp.spec_name,
 				COALESCE(cl.name, cl_en.name) AS class_name,
 				COALESCE(rl.name, rl_en.name) AS race_name
 			FROM ' . $this->players_table . ' p
@@ -185,7 +185,7 @@ class character_card_controller
 		], false);
 
 		$level = (int) $row['player_level'] > 0 ? $this->language->lang('WOW_CARD_LEVEL') . ' ' . (int) $row['player_level'] . ' ' : '';
-		$is_forever = (($row['game_edition'] ?? '') === 'forever');
+		$is_forever = (($row['guild_game_id'] ?? '') === 'wow_forever');
 		$where = (string) $row['player_realm'];
 		if (!$is_forever && (string) $row['player_region'] !== '')
 		{

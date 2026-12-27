@@ -304,14 +304,14 @@ class achievement_sync_controller
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING'), 'done' => true), 400);
 		}
 
-		$sql = 'SELECT name, region, game_edition FROM ' . $this->guild_table . ' WHERE id = ' . $guild_id;
+		$sql = 'SELECT name, region, game_id FROM ' . $this->guild_table . ' WHERE id = ' . $guild_id;
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = (!empty($guild_row['game_edition'])) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .

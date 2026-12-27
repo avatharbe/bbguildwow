@@ -208,7 +208,11 @@ $lang = array_merge(
 	'NO_METHODS' => 'No HTTP methods configured for this API resource.',
 
 	// game/wow_provider.php (keep in sync with wow_provider::LANG_FALLBACK)
-	'WOW_PROVIDER_GAME_NAME'     => 'World of Warcraft',
+	'WOW_PROVIDER_GAME_NAME'               => 'World of Warcraft',
+	'WOW_PROVIDER_GAME_NAME_FOREVER'       => 'WoW Forever',
+	'WOW_PROVIDER_GAME_NAME_CLASSIC_ERA'   => 'WoW Classic Era',
+	'WOW_PROVIDER_GAME_NAME_CLASSIC_PROG'  => 'WoW Classic (Progression)',
+	'WOW_PROVIDER_GAME_NAME_CLASSIC_ANN'   => 'WoW Classic (Anniversary)',
 	'WOW_PROVIDER_SPEC_LABEL'    => 'Specialization',
 	'WOW_PROVIDER_ARMOR_CLOTH'   => 'Cloth',
 	'WOW_PROVIDER_ARMOR_LEATHER' => 'Leather',

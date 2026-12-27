@@ -128,13 +128,13 @@ class portrait_controller
 	private function do_sync_roster(int $guild_id): JsonResponse
 	{
 		// Get guild data
-		$sql = 'SELECT name, realm, region, min_armory, game_id, game_edition FROM ' . $this->guild_table .
+		$sql = 'SELECT name, realm, region, min_armory, game_id FROM ' . $this->guild_table .
 			' WHERE id = ' . $guild_id;
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$guild_row || $guild_row['game_id'] !== 'wow')
+		if (!$guild_row || !\avathar\bbguildwow\game\wow_provider::is_wow_game($guild_row['game_id']))
 		{
 			$this->bbguildlog->log_insert(array(
 				'log_type'   => 'L_ERROR_ROSTER_SYNCED',
@@ -162,7 +162,7 @@ class portrait_controller
 		}
 
 		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
-		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id($guild_row['game_id']);
 
 		// Fetch guild data + roster
 		$params = array('members');
@@ -280,14 +280,14 @@ class portrait_controller
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING'), 'done' => true), 400);
 		}
 
-		$sql = 'SELECT name, region, game_edition FROM ' . $this->guild_table . ' WHERE id = ' . $guild_id;
+		$sql = 'SELECT name, region, game_id FROM ' . $this->guild_table . ' WHERE id = ' . $guild_id;
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = (!empty($guild_row['game_edition'])) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
@@ -406,8 +406,8 @@ class portrait_controller
 			), 400);
 		}
 
-		// Get guild name, region, and edition (fall back to game region)
-		$sql = 'SELECT name, region, game_edition FROM ' . $this->guild_table .
+		// Get guild name, region, and game_id (fall back to game region)
+		$sql = 'SELECT name, region, game_id FROM ' . $this->guild_table .
 			' WHERE id = ' . $guild_id;
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
@@ -415,7 +415,7 @@ class portrait_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = (!empty($guild_row['game_edition'])) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
@@ -537,14 +537,14 @@ class portrait_controller
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING'), 'done' => true), 400);
 		}
 
-		$sql = 'SELECT name, region, game_edition FROM ' . $this->guild_table . ' WHERE id = ' . $guild_id;
+		$sql = 'SELECT name, region, game_id FROM ' . $this->guild_table . ' WHERE id = ' . $guild_id;
 		$result = $this->db->sql_query($sql);
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = (!empty($guild_row['game_edition'])) ? $guild_row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		$equipment_table = $phpbb_container->getParameter('avathar.bbguildwow.tables.bb_player_equipment');
 		$stale_threshold = time() - 86400;

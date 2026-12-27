@@ -21,12 +21,64 @@ use avathar\bbguild\model\games\abstract_game_install;
  */
 class wow_installer extends abstract_game_install
 {
+	/** @var string */
+	private $edition;
+
+	public function __construct(
+		\phpbb\db\driver\driver_interface $db,
+		\phpbb\cache\driver\driver_interface $cache,
+		\phpbb\config\config $config,
+		\phpbb\user $user,
+		string $edition = 'retail'
+	)
+	{
+		parent::__construct($db, $cache, $config, $user);
+		$this->edition = $edition;
+	}
+
 	/**
 	 * @inheritdoc
 	 */
 	protected function has_api_support(): bool
 	{
 		return true;
+	}
+
+	private const CLASSIC_CLASS_IDS = [0, 1, 2, 3, 4, 5, 7, 8, 9, 11];
+	private const CLASSIC_PLUS_DK_CLASS_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11];
+	private const CLASSIC_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11];
+	private const FOREVER_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 95, 96];
+	private const CLASSIC_PROG_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 22];
+
+	private function allowed_class_ids(): ?array
+	{
+		switch ($this->edition)
+		{
+			case 'forever':
+			case 'classic_era':
+				return self::CLASSIC_CLASS_IDS;
+			case 'classic_prog':
+			case 'classic_ann':
+				return self::CLASSIC_PLUS_DK_CLASS_IDS;
+			default:
+				return null;
+		}
+	}
+
+	private function allowed_race_ids(): ?array
+	{
+		switch ($this->edition)
+		{
+			case 'forever':
+				return self::FOREVER_RACE_IDS;
+			case 'classic_era':
+				return self::CLASSIC_RACE_IDS;
+			case 'classic_prog':
+			case 'classic_ann':
+				return self::CLASSIC_PROG_RACE_IDS;
+			default:
+				return null;
+		}
 	}
 
 	/**
@@ -46,24 +98,35 @@ class wow_installer extends abstract_game_install
 	 */
 	protected function install_classes()
 	{
+		$allowed = $this->allowed_class_ids();
+		$level_cap = isset(wow_provider::EDITION_LEVEL_CAP[$this->edition]) ? wow_provider::EDITION_LEVEL_CAP[$this->edition] : 90;
 
-		// classes (note class 10 does not exist)
 		$this->db->sql_query('DELETE FROM ' . $this->table('bb_classes_table') . " WHERE game_id = '" . $this->db->sql_escape($this->game_id) . "'");
+		$all_classes = array(
+			array('game_id' => $this->game_id, 'class_id' => 0,  'class_armor_type' => 'PLATE',   'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#999',    'imagename' => 'wow_unknown'),
+			array('game_id' => $this->game_id, 'class_id' => 1,  'class_armor_type' => 'PLATE',   'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#c69b6d', 'imagename' => 'wow_warrior'),
+			array('game_id' => $this->game_id, 'class_id' => 4,  'class_armor_type' => 'LEATHER', 'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#fff468', 'imagename' => 'wow_rogue'),
+			array('game_id' => $this->game_id, 'class_id' => 3,  'class_armor_type' => 'MAIL',    'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#aad372', 'imagename' => 'wow_hunter'),
+			array('game_id' => $this->game_id, 'class_id' => 2,  'class_armor_type' => 'PLATE',   'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#f48cba', 'imagename' => 'wow_paladin'),
+			array('game_id' => $this->game_id, 'class_id' => 7,  'class_armor_type' => 'MAIL',    'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#2359ff', 'imagename' => 'wow_shaman'),
+			array('game_id' => $this->game_id, 'class_id' => 11, 'class_armor_type' => 'LEATHER', 'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#ff7c0a', 'imagename' => 'wow_druid'),
+			array('game_id' => $this->game_id, 'class_id' => 9,  'class_armor_type' => 'CLOTH',   'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#9382c9', 'imagename' => 'wow_warlock'),
+			array('game_id' => $this->game_id, 'class_id' => 8,  'class_armor_type' => 'CLOTH',   'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#68ccef', 'imagename' => 'wow_mage'),
+			array('game_id' => $this->game_id, 'class_id' => 5,  'class_armor_type' => 'CLOTH',   'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#f0ebe0', 'imagename' => 'wow_priest'),
+			array('game_id' => $this->game_id, 'class_id' => 6,  'class_armor_type' => 'PLATE',   'class_min_level' => 8, 'class_max_level' => $level_cap, 'colorcode' => '#c41e3b', 'imagename' => 'wow_death_knight'),
+			array('game_id' => $this->game_id, 'class_id' => 10, 'class_armor_type' => 'LEATHER', 'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#00ffba', 'imagename' => 'wow_monk'),
+			array('game_id' => $this->game_id, 'class_id' => 12, 'class_armor_type' => 'LEATHER', 'class_min_level' => 8, 'class_max_level' => $level_cap, 'colorcode' => '#A330C3', 'imagename' => 'wow_demon_hunter'),
+			array('game_id' => $this->game_id, 'class_id' => 13, 'class_armor_type' => 'MAIL',    'class_min_level' => 1, 'class_max_level' => $level_cap, 'colorcode' => '#33937F', 'imagename' => 'wow_evoker'),
+		);
+
 		$sql_ary = array();
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 0,  'class_armor_type' => 'PLATE',   'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#999',    'imagename' => 'wow_unknown');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 1,  'class_armor_type' => 'PLATE',   'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#c69b6d', 'imagename' => 'wow_warrior');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 4,  'class_armor_type' => 'LEATHER', 'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#fff468', 'imagename' => 'wow_rogue');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 3,  'class_armor_type' => 'MAIL',    'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#aad372', 'imagename' => 'wow_hunter');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 2,  'class_armor_type' => 'PLATE',   'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#f48cba', 'imagename' => 'wow_paladin');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 7,  'class_armor_type' => 'MAIL',    'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#2359ff', 'imagename' => 'wow_shaman');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 11, 'class_armor_type' => 'LEATHER', 'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#ff7c0a', 'imagename' => 'wow_druid');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 9,  'class_armor_type' => 'CLOTH',   'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#9382c9', 'imagename' => 'wow_warlock');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 8,  'class_armor_type' => 'CLOTH',   'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#68ccef', 'imagename' => 'wow_mage');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 5,  'class_armor_type' => 'CLOTH',   'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#f0ebe0', 'imagename' => 'wow_priest');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 6,  'class_armor_type' => 'PLATE',   'class_min_level' => 8, 'class_max_level' => 90, 'colorcode' => '#c41e3b', 'imagename' => 'wow_death_knight');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 10, 'class_armor_type' => 'LEATHER', 'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#00ffba', 'imagename' => 'wow_monk');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 12, 'class_armor_type' => 'LEATHER', 'class_min_level' => 8, 'class_max_level' => 90, 'colorcode' => '#A330C3', 'imagename' => 'wow_demon_hunter');
-		$sql_ary[] = array('game_id' => $this->game_id, 'class_id' => 13, 'class_armor_type' => 'MAIL',    'class_min_level' => 1, 'class_max_level' => 90, 'colorcode' => '#33937F', 'imagename' => 'wow_evoker');
+		foreach ($all_classes as $row)
+		{
+			if ($allowed === null || in_array($row['class_id'], $allowed, true))
+			{
+				$sql_ary[] = $row;
+			}
+		}
 		$this->db->sql_multi_insert($this->table('bb_classes_table'), $sql_ary);
 		unset($sql_ary);
 
@@ -135,7 +198,13 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 12, 'language' => 'it', 'attribute' => 'class', 'name' => 'Cacciatore di Demoni',   'name_short' => 'Cacciatore di Demoni');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 13, 'language' => 'it', 'attribute' => 'class', 'name' => 'Evocatore',              'name_short' => 'Evocatore');
 
-		$this->db->sql_multi_insert($this->table('bb_language_table'), $sql_ary);
+		if ($allowed !== null)
+		{
+			$sql_ary = array_filter($sql_ary, function ($row) use ($allowed) {
+				return in_array((int) $row['attribute_id'], $allowed, true);
+			});
+		}
+		$this->db->sql_multi_insert($this->table('bb_language_table'), array_values($sql_ary));
 	}
 
 	/**
@@ -178,6 +247,14 @@ class wow_installer extends abstract_game_install
 		// Forever edition — Skyborne races (Alliance)
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 95, 'race_faction_id' => 1, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 96, 'race_faction_id' => 1, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
+
+		$allowed_races = $this->allowed_race_ids();
+		if ($allowed_races !== null)
+		{
+			$sql_ary = array_values(array_filter($sql_ary, function ($row) use ($allowed_races) {
+				return in_array((int) $row['race_id'], $allowed_races, true);
+			}));
+		}
 		$this->db->sql_multi_insert($this->table('bb_races_table'), $sql_ary);
 		unset($sql_ary);
 
@@ -321,6 +398,12 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 95, 'language' => 'it', 'attribute' => 'race', 'name' => 'Cielonato dell\'Ordine supremo', 'name_short' => 'Cielonato');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 96, 'language' => 'it', 'attribute' => 'race', 'name' => 'Cielonato plasmaventi', 'name_short' => 'Cielonato');
 
+		if ($allowed_races !== null)
+		{
+			$sql_ary = array_values(array_filter($sql_ary, function ($row) use ($allowed_races) {
+				return in_array((int) $row['attribute_id'], $allowed_races, true);
+			}));
+		}
 		$this->db->sql_multi_insert($this->table('bb_language_table'), $sql_ary);
 	}
 
@@ -337,9 +420,14 @@ class wow_installer extends abstract_game_install
 			return;
 		}
 
+		$allowed_classes = $this->allowed_class_ids();
 		$rows = [];
 		foreach (wow_provider::spec_catalog() as $class_id => $specs)
 		{
+			if ($allowed_classes !== null && !in_array($class_id, $allowed_classes, true))
+			{
+				continue;
+			}
 			foreach ($specs as $spec)
 			{
 				$rows[] = [

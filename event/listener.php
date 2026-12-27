@@ -227,34 +227,12 @@ class listener implements EventSubscriberInterface
 	public function on_editguild_display($event)
 	{
 		$game_id = $event['game_id'];
-		if ($game_id !== 'wow')
+		if (!\avathar\bbguildwow\game\wow_provider::is_wow_game($game_id))
 		{
 			return;
 		}
 
 		$updateguild = $event['updateguild'];
-
-		// Assign edition dropdown template vars (needed for both add and edit)
-		$current_edition = $updateguild->getGameEdition();
-		$editions = array(
-			'retail'       => 'WOW_EDITION_RETAIL',
-			'classic_era'  => 'WOW_EDITION_CLASSIC_ERA',
-			'classic_prog' => 'WOW_EDITION_CLASSIC_PROG',
-			'classic_ann'  => 'WOW_EDITION_CLASSIC_ANN',
-			'forever'      => 'WOW_EDITION_FOREVER',
-		);
-		foreach ($editions as $value => $lang_key)
-		{
-			$this->template->assign_block_vars('wow_edition_row', array(
-				'VALUE'    => $value,
-				'SELECTED' => ($current_edition === $value) ? ' selected="selected"' : '',
-				'OPTION'   => $lang_key,
-			));
-		}
-		$this->template->assign_vars(array(
-			'GAME_EDITION' => $current_edition,
-		));
-
 		$guild_id = (int) $updateguild->getGuildid();
 
 		if ($guild_id <= 0)
@@ -286,20 +264,17 @@ class listener implements EventSubscriberInterface
 	}
 
 	/**
-	 * Handle game edition on guild update submit for WoW guilds.
+	 * Handle guild update submit for WoW guilds.
 	 *
 	 * @param \phpbb\event\data $event
 	 */
 	public function on_editguild_submit($event)
 	{
 		$game_id = $event['game_id'];
-		if ($game_id !== 'wow')
+		if (!\avathar\bbguildwow\game\wow_provider::is_wow_game($game_id))
 		{
 			return;
 		}
-
-		$updateguild = $event['updateguild'];
-		$updateguild->setGameEdition($this->request->variable('game_edition', 'retail'));
 	}
 
 	/**
@@ -338,7 +313,7 @@ class listener implements EventSubscriberInterface
 
 		$player_id = (int) $event['player_id'];
 
-		$sql = 'SELECT p.game_id, p.player_spec, p.player_class_id, p.player_render_url, g.game_edition
+		$sql = 'SELECT p.game_id, p.player_spec, p.player_class_id, p.player_render_url, g.game_id AS guild_game_id
 			FROM ' . $this->bb_players_table . ' p
 			LEFT JOIN ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') . ' g
 				ON g.id = p.player_guild_id
@@ -347,7 +322,7 @@ class listener implements EventSubscriberInterface
 		$row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$row || $row['game_id'] !== 'wow')
+		if (!$row || !\avathar\bbguildwow\game\wow_provider::is_wow_game($row['game_id']))
 		{
 			return;
 		}
@@ -474,7 +449,7 @@ class listener implements EventSubscriberInterface
 
 		$render_url = $this->asset_url_resolver->resolve_render_url((string) $row['player_render_url'], $player_id);
 
-		$edition = !empty($row['game_edition']) ? $row['game_edition'] : 'retail';
+		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
 
 		$this->template->assign_vars(array(
 			'WOW_PLAYER_SPEC'     => $spec,

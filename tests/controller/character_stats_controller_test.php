@@ -69,7 +69,7 @@ class character_stats_controller_test extends TestCase
 	public function test_returns_404_for_non_wow_player(): void
 	{
 		$controller = $this->make_controller(array(
-			'game_id' => 'ffxiv', 'player_name' => 'X', 'player_realm' => 'Y', 'player_region' => 'us', 'game_edition' => 'retail',
+			'game_id' => 'ffxiv', 'player_name' => 'X', 'player_realm' => 'Y', 'player_region' => 'us', 'guild_game_id' => 'ffxiv',
 		));
 		$response = $controller->stats(1);
 
@@ -79,7 +79,7 @@ class character_stats_controller_test extends TestCase
 	public function test_maps_stats_professions_mplus_pvp_for_retail_player(): void
 	{
 		$controller = $this->make_controller(
-			array('game_id' => 'wow', 'player_name' => 'Sajaki', 'player_realm' => 'silvermoon', 'player_region' => 'eu', 'game_edition' => 'retail'),
+			array('game_id' => 'wow', 'player_name' => 'Sajaki', 'player_realm' => 'silvermoon', 'player_region' => 'eu', 'guild_game_id' => 'wow'),
 			array(
 				'stats' => array('strength' => 123, 'versatility' => 45, 'melee_crit' => array('value' => 15.71), 'mastery' => array('value' => 22.5), 'versatility_damage_done_bonus' => array('value' => 8.3)),
 				'professions' => array('primaries' => array(
@@ -124,7 +124,7 @@ class character_stats_controller_test extends TestCase
 	public function test_mplus_and_pvp_are_null_for_non_retail_edition(): void
 	{
 		$controller = $this->make_controller(
-			array('game_id' => 'wow', 'player_name' => 'X', 'player_realm' => 'Y', 'player_region' => 'us', 'game_edition' => 'classic'),
+			array('game_id' => 'wow', 'player_name' => 'X', 'player_realm' => 'Y', 'player_region' => 'us', 'guild_game_id' => 'wow_classic_era'),
 			array('stats' => array('strength' => 50))
 		);
 

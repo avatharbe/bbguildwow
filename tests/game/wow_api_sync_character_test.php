@@ -126,8 +126,8 @@ class wow_api_sync_character_test extends TestCase
 	}
 
 	/**
-	 * @param array|null $guild_row Row to script the guild-edition SELECT's sql_fetchrow()
-	 *                              to return (e.g. ['game_edition' => 'classic_era']). Null
+	 * @param array|null $guild_row Row to script the guild SELECT's sql_fetchrow()
+	 *                              to return (e.g. ['game_id' => 'wow_classic_era']). Null
 	 *                              leaves the db mock's sql_fetchrow() unconfigured (returns
 	 *                              null), matching a guild row that can't be found — edition
 	 *                              should then fall back to 'retail'.
@@ -159,7 +159,7 @@ class wow_api_sync_character_test extends TestCase
 
 	public function test_sync_character_resolves_and_passes_guild_edition(): void
 	{
-		$api = $this->make_api(array('game_edition' => 'classic_era'));
+		$api = $this->make_api(array('game_id' => 'wow_classic_era'));
 		$api->stub_game = new stub_game('client-id');
 
 		$this->assertTrue($api->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 7)));
