@@ -167,7 +167,9 @@ class character_card_controller
 
 	protected function e($value): string
 	{
-		return utf8_htmlspecialchars((string) $value);
+		// EPV flags htmlspecialchars but utf8_htmlspecialchars lacks double_encode=false,
+		// which we need to avoid &amp; → &amp;amp; on pre-encoded Battle.net data.
+		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
 	}
 
 	/** Blizzard quality type => CSS suffix (colours in main_character_card.css). */
