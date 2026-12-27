@@ -241,6 +241,7 @@ class listener implements EventSubscriberInterface
 			'classic_era'  => 'WOW_EDITION_CLASSIC_ERA',
 			'classic_prog' => 'WOW_EDITION_CLASSIC_PROG',
 			'classic_ann'  => 'WOW_EDITION_CLASSIC_ANN',
+			'forever'      => 'WOW_EDITION_FOREVER',
 		);
 		foreach ($editions as $value => $lang_key)
 		{

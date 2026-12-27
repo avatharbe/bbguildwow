@@ -108,16 +108,32 @@ class battlenet_character_test extends TestCase
 		$this->character->getCharacter('argent-dawn', '');
 	}
 
-	public function test_empty_realm_triggers_error(): void
+	public function test_empty_realm_uses_name_only_path(): void
 	{
-		$GLOBALS['user'] = new \stdClass();
-		$GLOBALS['user']->lang = array(
-			'WOWAPI_NO_REALMS' => 'No realm specified',
-		);
+		$this->character->getCharacter('', 'Shadowheart-Ellwyn');
+		$this->assertSame('shadowheart-ellwyn', $this->character->last_method);
+	}
 
-		$this->expectException(\avathar\bbguildwow\api\battlenet_api_exception::class);
-		$this->expectExceptionMessage('No realm specified');
-		$this->character->getCharacter('', 'Sajaki');
+	// ── Forever edition (realmless) endpoints ─────────────
+
+	public function forever_endpoint_data(): array
+	{
+		return array(
+			'getCharacter'                => array('getCharacter',                '', 'Shadowheart-Ellwyn', 'shadowheart-ellwyn'),
+			'getCharacterMedia'           => array('getCharacterMedia',           '', 'Shadowheart-Ellwyn', 'shadowheart-ellwyn/character-media'),
+			'getCharacterSpecializations' => array('getCharacterSpecializations', '', 'Shadowheart-Ellwyn', 'shadowheart-ellwyn/specializations'),
+			'getCharacterEquipment'       => array('getCharacterEquipment',       '', 'Shadowheart-Ellwyn', 'shadowheart-ellwyn/equipment'),
+			'getCharacterAchievements'    => array('getCharacterAchievements',    '', 'Shadowheart-Ellwyn', 'shadowheart-ellwyn/achievements'),
+		);
+	}
+
+	/**
+	 * @dataProvider forever_endpoint_data
+	 */
+	public function test_forever_endpoint_url(string $method_name, string $realm, string $name, string $expected_method): void
+	{
+		$this->character->$method_name($realm, $name);
+		$this->assertSame($expected_method, $this->character->last_method);
 	}
 
 	protected function tearDown(): void

@@ -86,7 +86,9 @@ abstract class battlenet_resource
 		'classic_era'  => 'classic1x',
 		'classic_prog' => 'classic',
 		'classic_ann'  => 'classicann',
+		'forever' => 'forever'
 	);
+
 
 	/** @var array */
 	protected $methods_allowed;

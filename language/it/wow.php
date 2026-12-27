@@ -87,6 +87,7 @@ $lang = array_merge(
 	'WOW_EDITION_CLASSIC_ERA'  => 'Classic Era',
 	'WOW_EDITION_CLASSIC_PROG' => 'Classic (Progressione)',
 	'WOW_EDITION_CLASSIC_ANN'  => 'Classic (Anniversario)',
+	'WOW_EDITION_FOREVER'      => 'Forever',
 
 	// is_enableable() error messages
 	'BBGUILDWOW_PHP_VERSION_FAIL'		=> 'Questa estensione richiede PHP %1$s o superiore. Stai eseguendo PHP %2$s.',

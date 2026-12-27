@@ -82,6 +82,15 @@ $lang = array_merge(
 	'ACHIEV_SHOW_EMPTY'        => 'Alle categorieën tonen',
 	'ACHIEV_HIDE_EMPTY'        => 'Lege categorieën verbergen',
 
+	// Game edition (Classic support)
+	'WOW_EDITION'              => 'Spelversie',
+	'WOW_EDITION_EXPLAIN'      => 'Selecteer de WoW-versie voor deze gilde. Dit bepaalt de API-namespace die wordt gebruikt voor het ophalen van gegevens.',
+	'WOW_EDITION_RETAIL'       => 'Retail',
+	'WOW_EDITION_CLASSIC_ERA'  => 'Classic Era',
+	'WOW_EDITION_CLASSIC_PROG' => 'Classic (Progressie)',
+	'WOW_EDITION_CLASSIC_ANN'  => 'Classic (Jubileum)',
+	'WOW_EDITION_FOREVER'      => 'Forever',
+
 	// is_enableable() error messages
 	'BBGUILDWOW_PHP_VERSION_FAIL'		=> 'Deze extensie vereist PHP %1$s of hoger. Je gebruikt PHP %2$s.',
 	'BBGUILDWOW_PHPBB_VERSION_FAIL'		=> 'Deze extensie vereist phpBB %1$s of hoger. Je gebruikt phpBB %2$s.',

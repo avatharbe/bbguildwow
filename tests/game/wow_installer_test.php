@@ -159,7 +159,7 @@ class wow_installer_test extends TestCase
 		$this->invoke_protected('install_races');
 		// First insert: race rows, second insert: language rows
 		$this->assertCount(2, $this->inserted);
-		$this->assertCount(30, $this->inserted[0]['data']);
+		$this->assertCount(32, $this->inserted[0]['data']);
 	}
 
 	public function test_install_races_valid_factions(): void
@@ -185,10 +185,10 @@ class wow_installer_test extends TestCase
 		$this->invoke_protected('install_races');
 		$lang_rows = $this->inserted[1]['data'];
 		$per_lang = array_count_values(array_column($lang_rows, 'language'));
-		// 30 races x 4 languages = 120 total
+		// 32 races x 4 languages = 128 total
 		foreach ($per_lang as $lang => $count)
 		{
-			$this->assertSame(30, $count, "$lang has 30 race name entries");
+			$this->assertSame(32, $count, "$lang has 32 race name entries");
 		}
 	}
 

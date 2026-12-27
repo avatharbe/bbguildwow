@@ -97,6 +97,14 @@ class wow_api_test extends TestCase
 				'Sajaki', 'Argent Dawn', 'eu', 'classic_prog',
 				'',
 			),
+			'forever eu' => array(
+				'Shadowheart-Ellwyn', '', 'eu', 'forever',
+				'https://worldofwarcraft.blizzard.com/en-eu/forever/eu/armory/character/shadowheart-ellwyn',
+			),
+			'forever us' => array(
+				'Arthas-Menethil', '', 'us', 'forever',
+				'https://worldofwarcraft.blizzard.com/en-us/forever/us/armory/character/arthas-menethil',
+			),
 		);
 	}
 

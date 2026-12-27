@@ -519,15 +519,22 @@ class wow_api implements game_api_interface
 			}
 		}
 
-		// Guild armory URL — only for retail (Classic has no official armory)
+		// Guild armory URL — retail and Forever have official armories
 		$result['guildarmoryurl'] = '';
 		$edition = $raw_data['_edition'] ?? 'retail';
-		if (isset($raw_data['name']) && $edition === 'retail')
+		if (isset($raw_data['name']))
 		{
 			$region = $raw_data['_region'] ?? '';
-			$realm_slug = $raw_data['_realm_slug'] ?? $this->to_slug($raw_data['_realm'] ?? '');
 			$guild_slug = $this->to_slug($raw_data['name']);
-			$result['guildarmoryurl'] = sprintf('https://worldofwarcraft.blizzard.com/en-%s/guild/%s/%s/%s', $region, $region, $realm_slug, $guild_slug);
+			if ($edition === 'forever')
+			{
+				$result['guildarmoryurl'] = sprintf('https://worldofwarcraft.blizzard.com/en-%s/forever/%s/armory/guild/%s', $region, $region, $guild_slug);
+			}
+			else if ($edition === 'retail')
+			{
+				$realm_slug = $raw_data['_realm_slug'] ?? $this->to_slug($raw_data['_realm'] ?? '');
+				$result['guildarmoryurl'] = sprintf('https://worldofwarcraft.blizzard.com/en-%s/guild/%s/%s/%s', $region, $region, $realm_slug, $guild_slug);
+			}
 		}
 
 		// Guild crest emblem
@@ -580,7 +587,11 @@ class wow_api implements game_api_interface
 	 */
 	public function get_player_armory_url(string $name, string $realm, string $region, string $edition = 'retail'): string
 	{
-		// Classic has no official armory website
+		if ($edition === 'forever')
+		{
+			return sprintf('https://worldofwarcraft.blizzard.com/en-%s/forever/%s/armory/character/%s', $region, $region, mb_strtolower($name, 'UTF-8'));
+		}
+
 		if ($edition !== 'retail')
 		{
 			return '';
@@ -1918,6 +1929,11 @@ class wow_api implements game_api_interface
 	 *   "rank": 0
 	 * }
 	 *
+	 * Forever edition characters have no realm; they use name-surname
+	 * (e.g. "Shadowheart", surname "Ellwyn" → slug "shadowheart-ellwyn").
+	 * player_realm is stored empty and the full hyphenated name is used
+	 * as the unique identifier within the guild.
+	 *
 	 * @param array  $member_data Raw member array from Battle.net API
 	 * @param int    $guild_id
 	 * @param string $region
@@ -1929,6 +1945,15 @@ class wow_api implements game_api_interface
 
 		// Ensure the bbguild admin language file is loaded
 		$phpbb_container->get('language')->add_lang('admin', 'avathar/bbguild');
+
+		// Resolve the guild's edition for armory URLs and realm handling
+		$sql = 'SELECT game_edition FROM ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') .
+			' WHERE id = ' . (int) $guild_id;
+		$result = $this->db->sql_query($sql);
+		$guild_row = $this->db->sql_fetchrow($result);
+		$this->db->sql_freeresult($result);
+		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+		$is_forever = ($edition === 'forever');
 
 		$player_ids = array();
 		$oldplayers = array();
@@ -1950,8 +1975,9 @@ class wow_api implements game_api_interface
 		foreach ($member_data as $mb)
 		{
 			$char = $mb['character'];
-			$realm_slug = isset($char['realm']['slug']) ? $char['realm']['slug'] : 'unknown';
-			$newplayers[] = $char['name'] . '-' . $realm_slug;
+			$char_name = $this->resolve_forever_character_name($char, $is_forever);
+			$realm_slug = $this->resolve_roster_realm($char, $is_forever);
+			$newplayers[] = $char_name . '-' . $realm_slug;
 		}
 
 		$to_add = array_diff($newplayers, $oldplayers);
@@ -1961,18 +1987,19 @@ class wow_api implements game_api_interface
 		foreach ($member_data as $mb)
 		{
 			$char = $mb['character'];
-			$realm_slug = isset($char['realm']['slug']) ? $char['realm']['slug'] : 'unknown';
-			$player_key = $char['name'] . '-' . $realm_slug;
+			$char_name = $this->resolve_forever_character_name($char, $is_forever);
+			$realm_slug = $this->resolve_roster_realm($char, $is_forever);
+			$player_key = $char_name . '-' . $realm_slug;
 			$level = isset($char['level']) ? (int) $char['level'] : 0;
 
 			if (in_array($player_key, $to_add) && $level >= $min_level)
 			{
 				$class_id = isset($char['playable_class']['id']) ? (int) $char['playable_class']['id'] : 0;
 				$race_id = isset($char['playable_race']['id']) ? (int) $char['playable_race']['id'] : 0;
-				$armory_url = $this->get_player_armory_url($char['name'], $realm_slug, $region);
+				$armory_url = $this->get_player_armory_url($char_name, $realm_slug, $region, $edition);
 
 				$query = $this->db->sql_build_array('INSERT', array(
-					'player_name'         => ucwords($char['name']),
+					'player_name'         => ucwords($char_name),
 					'player_status'       => 1,
 					'player_level'        => $level,
 					'player_race_id'      => $race_id,
@@ -1981,7 +2008,7 @@ class wow_api implements game_api_interface
 					'player_role'         => 'NA',
 					'player_realm'        => $realm_slug,
 					'player_region'       => $region,
-					'player_comment'      => sprintf($user->lang['ADMIN_ADD_PLAYER_SUCCESS'], $char['name'], date('F j, Y, g:i a')),
+					'player_comment'      => sprintf($user->lang['ADMIN_ADD_PLAYER_SUCCESS'], $char_name, date('F j, Y, g:i a')),
 					'player_joindate'     => time(),
 					'player_outdate'      => mktime(0, 0, 0, 12, 31, 2030),
 					'player_guild_id'     => (int) $guild_id,
@@ -2003,8 +2030,9 @@ class wow_api implements game_api_interface
 		foreach ($member_data as $mb)
 		{
 			$char = $mb['character'];
-			$realm_slug = isset($char['realm']['slug']) ? $char['realm']['slug'] : 'unknown';
-			$player_key = $char['name'] . '-' . $realm_slug;
+			$char_name = $this->resolve_forever_character_name($char, $is_forever);
+			$realm_slug = $this->resolve_roster_realm($char, $is_forever);
+			$player_key = $char_name . '-' . $realm_slug;
 
 			if (in_array($player_key, $to_update))
 			{
@@ -2013,7 +2041,7 @@ class wow_api implements game_api_interface
 				$race_id = isset($char['playable_race']['id']) ? (int) $char['playable_race']['id'] : 0;
 
 				$sql_ary = array(
-					'player_name'         => ucwords($char['name']),
+					'player_name'         => ucwords($char_name),
 					'player_level'        => isset($char['level']) ? (int) $char['level'] : 0,
 					'player_race_id'      => $race_id,
 					'player_realm'        => $realm_slug,
@@ -2024,7 +2052,7 @@ class wow_api implements game_api_interface
 					// A character deactivated by an earlier sync (or by hand) that is
 					// back in the roster response is active again. Sync mirrors the API.
 					'player_status'       => 1,
-					'player_armory_url'   => $this->get_player_armory_url($char['name'], $realm_slug, $region),
+					'player_armory_url'   => $this->get_player_armory_url($char_name, $realm_slug, $region, $edition),
 					'last_update'         => time(),
 				);
 
@@ -2068,6 +2096,45 @@ class wow_api implements game_api_interface
 		}
 
 		$this->db->sql_transaction('commit');
+	}
+
+	/**
+	 * Resolve the character name from a roster member entry.
+	 *
+	 * Forever characters use name-surname (e.g. "Shadowheart-Ellwyn");
+	 * other editions use just the first name.
+	 *
+	 * @param array $char       The character sub-array from the roster entry
+	 * @param bool  $is_forever Whether this is a Forever-edition guild
+	 * @return string
+	 */
+	private function resolve_forever_character_name(array $char, bool $is_forever): string
+	{
+		$name = isset($char['name']) ? $char['name'] : '';
+		if ($is_forever && isset($char['surname']) && $char['surname'] !== '')
+		{
+			return $name . '-' . $char['surname'];
+		}
+		return $name;
+	}
+
+	/**
+	 * Resolve the realm slug from a roster member entry.
+	 *
+	 * Forever characters have no realm; returns empty string.
+	 * Other editions fall back to 'unknown' when the realm is absent.
+	 *
+	 * @param array $char       The character sub-array from the roster entry
+	 * @param bool  $is_forever Whether this is a Forever-edition guild
+	 * @return string
+	 */
+	private function resolve_roster_realm(array $char, bool $is_forever): string
+	{
+		if ($is_forever)
+		{
+			return '';
+		}
+		return isset($char['realm']['slug']) ? $char['realm']['slug'] : 'unknown';
 	}
 
 	/**

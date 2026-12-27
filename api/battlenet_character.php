@@ -45,12 +45,7 @@ class battlenet_character extends battlenet_resource
 			throw new battlenet_api_exception($user->lang['WOWAPI_NO_CHARACTER']);
 		}
 
-		if ($realm_slug === '')
-		{
-			throw new battlenet_api_exception($user->lang['WOWAPI_NO_REALMS']);
-		}
-
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name), array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name), array());
 	}
 
 	/**
@@ -62,7 +57,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterMedia(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/character-media', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/character-media', array());
 	}
 
 	/**
@@ -74,7 +69,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterSpecializations(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/specializations', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/specializations', array());
 	}
 
 	/**
@@ -86,7 +81,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterEquipment(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/equipment', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/equipment', array());
 	}
 
 	/**
@@ -98,7 +93,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterStatistics(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/statistics', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/statistics', array());
 	}
 
 	/**
@@ -110,7 +105,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterProfessions(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/professions', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/professions', array());
 	}
 
 	/**
@@ -122,7 +117,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterMythicKeystoneProfile(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/mythic-keystone-profile', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/mythic-keystone-profile', array());
 	}
 
 	/**
@@ -134,7 +129,7 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterPvPSummary(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/pvp-summary', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/pvp-summary', array());
 	}
 
 	/**
@@ -150,7 +145,28 @@ class battlenet_character extends battlenet_resource
 	 */
 	public function getCharacterAchievements(string $realm_slug, string $character_name): array
 	{
-		return $this->consume($realm_slug . '/' . $this->normalize_name($character_name) . '/achievements', array());
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/achievements', array());
+	}
+
+	/**
+	 * Build the path segment for a character API call.
+	 *
+	 * Forever edition characters have no realm — the API path is just
+	 * the hyphenated name-surname (e.g. "shadowheart-ellwyn"). All
+	 * other editions use "realm_slug/character_name".
+	 *
+	 * @param string $realm_slug     Lowercase hyphenated realm slug (empty for Forever)
+	 * @param string $character_name Character name (or name-surname for Forever)
+	 * @return string Path segment for consume()
+	 */
+	private function build_character_path(string $realm_slug, string $character_name): string
+	{
+		$name = $this->normalize_name($character_name);
+		if ($realm_slug === '')
+		{
+			return $name;
+		}
+		return $realm_slug . '/' . $name;
 	}
 
 	/**

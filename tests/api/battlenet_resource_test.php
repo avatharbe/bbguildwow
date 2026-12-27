@@ -82,6 +82,9 @@ class battlenet_resource_test extends TestCase
 			'classic_prog eu dynamic' => array('classic_prog', 'eu', 'dynamic', 'dynamic-classic-eu'),
 			'classic_ann kr profile'  => array('classic_ann',  'kr', 'profile', 'profile-classicann-kr'),
 			'classic_era tw static'   => array('classic_era',  'tw', 'static',  'static-classic1x-tw'),
+			'forever eu dynamic'      => array('forever',      'eu', 'dynamic', 'dynamic-forever-eu'),
+			'forever us profile'      => array('forever',      'us', 'profile', 'profile-forever-us'),
+			'forever kr static'       => array('forever',      'kr', 'static',  'static-forever-kr'),
 		);
 	}
 
@@ -149,5 +152,7 @@ class battlenet_resource_test extends TestCase
 		$this->assertArrayHasKey('classic_prog', $infixes);
 		$this->assertArrayHasKey('classic_ann', $infixes);
 		$this->assertSame('', $infixes['retail']);
+		$this->assertArrayHasKey('forever', $infixes);
+		$this->assertSame('forever', $infixes['forever']);
 	}
 }

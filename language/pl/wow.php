@@ -82,6 +82,15 @@ $lang = array_merge(
 	'ACHIEV_SHOW_EMPTY'        => 'Pokaż wszystkie kategorie',
 	'ACHIEV_HIDE_EMPTY'        => 'Ukryj puste kategorie',
 
+	// Game edition (Classic support)
+	'WOW_EDITION'              => 'Edycja gry',
+	'WOW_EDITION_EXPLAIN'      => 'Wybierz edycję WoW dla tej gildii. To określa przestrzeń nazw API używaną do pobierania danych.',
+	'WOW_EDITION_RETAIL'       => 'Retail',
+	'WOW_EDITION_CLASSIC_ERA'  => 'Classic Era',
+	'WOW_EDITION_CLASSIC_PROG' => 'Classic (Progresja)',
+	'WOW_EDITION_CLASSIC_ANN'  => 'Classic (Rocznicowy)',
+	'WOW_EDITION_FOREVER'      => 'Forever',
+
 	// is_enableable() error messages
 	'BBGUILDWOW_PHP_VERSION_FAIL'		=> 'To rozszerzenie wymaga PHP %1$s lub wyższego. Używasz PHP %2$s.',
 	'BBGUILDWOW_PHPBB_VERSION_FAIL'		=> 'To rozszerzenie wymaga phpBB %1$s lub wyższego. Używasz phpBB %2$s.',

@@ -175,6 +175,9 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 84, 'race_faction_id' => 2, 'image_female' => 'wow_earthen_female',             'image_male' => 'wow_earthen_male');
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 85, 'race_faction_id' => 1, 'image_female' => 'wow_earthen_female',             'image_male' => 'wow_earthen_male');
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 86, 'race_faction_id' => 0, 'image_female' => 'wow_haranir_female',             'image_male' => 'wow_haranir_male');
+		// Forever edition — Skyborne races (Alliance)
+		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 95, 'race_faction_id' => 1, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
+		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 96, 'race_faction_id' => 1, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
 		$this->db->sql_multi_insert($this->table('bb_races_table'), $sql_ary);
 		unset($sql_ary);
 
@@ -213,6 +216,8 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 84, 'language' => 'en', 'attribute' => 'race', 'name' => 'Earthen',            'name_short' => 'Earthen');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 85, 'language' => 'en', 'attribute' => 'race', 'name' => 'Earthen',            'name_short' => 'Earthen');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 86, 'language' => 'en', 'attribute' => 'race', 'name' => 'Haranir',            'name_short' => 'Haranir');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 95, 'language' => 'en', 'attribute' => 'race', 'name' => 'High Order Skyborne', 'name_short' => 'Skyborne');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 96, 'language' => 'en', 'attribute' => 'race', 'name' => 'Windshaper Skyborne', 'name_short' => 'Skyborne');
 
 		// fr
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 0,  'language' => 'fr', 'attribute' => 'race', 'name' => 'Inconnu',            'name_short' => 'Inconnu');
@@ -245,6 +250,8 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 84, 'language' => 'fr', 'attribute' => 'race', 'name' => 'Terrestre',          'name_short' => 'Terrestre');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 85, 'language' => 'fr', 'attribute' => 'race', 'name' => 'Terrestre',          'name_short' => 'Terrestre');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 86, 'language' => 'fr', 'attribute' => 'race', 'name' => 'Haranir',            'name_short' => 'Haranir');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 95, 'language' => 'fr', 'attribute' => 'race', 'name' => 'Éolide de l\'Ordre suprême', 'name_short' => 'Éolide');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 96, 'language' => 'fr', 'attribute' => 'race', 'name' => 'Éolide sculpte-vents', 'name_short' => 'Éolide');
 
 		// de
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 0,  'language' => 'de', 'attribute' => 'race', 'name' => 'Unbekannt',          'name_short' => 'Unbekannt');
@@ -277,6 +284,8 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 84, 'language' => 'de', 'attribute' => 'race', 'name' => 'Irdener',            'name_short' => 'Irdener');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 85, 'language' => 'de', 'attribute' => 'race', 'name' => 'Irdener',            'name_short' => 'Irdener');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 86, 'language' => 'de', 'attribute' => 'race', 'name' => 'Haranir',            'name_short' => 'Haranir');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 95, 'language' => 'de', 'attribute' => 'race', 'name' => 'Himmelsgeborener des Hohen Ordens', 'name_short' => 'Himmelsgeborener');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 96, 'language' => 'de', 'attribute' => 'race', 'name' => 'Himmelsgeborener der Windformer', 'name_short' => 'Himmelsgeborener');
 
 		// it
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 0,  'language' => 'it', 'attribute' => 'race', 'name' => 'Sconosciuto',        'name_short' => 'Sconosciuto');
@@ -309,6 +318,8 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 84, 'language' => 'it', 'attribute' => 'race', 'name' => 'Terrigeno',          'name_short' => 'Terrigeno');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 85, 'language' => 'it', 'attribute' => 'race', 'name' => 'Terrigeno',          'name_short' => 'Terrigeno');
 		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 86, 'language' => 'it', 'attribute' => 'race', 'name' => 'Haranir',            'name_short' => 'Haranir');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 95, 'language' => 'it', 'attribute' => 'race', 'name' => 'Cielonato dell\'Ordine supremo', 'name_short' => 'Cielonato');
+		$sql_ary[] = array('game_id' => $this->game_id, 'attribute_id' => 96, 'language' => 'it', 'attribute' => 'race', 'name' => 'Cielonato plasmaventi', 'name_short' => 'Cielonato');
 
 		$this->db->sql_multi_insert($this->table('bb_language_table'), $sql_ary);
 	}

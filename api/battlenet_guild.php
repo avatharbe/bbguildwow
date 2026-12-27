@@ -46,12 +46,7 @@ class battlenet_guild extends battlenet_resource
 			throw new battlenet_api_exception($user->lang['WOWAPI_NO_GUILD']);
 		}
 
-		if ($realm_slug === '')
-		{
-			throw new battlenet_api_exception($user->lang['WOWAPI_NO_REALMS']);
-		}
-
-		return $this->consume($realm_slug . '/' . $name_slug, array());
+		return $this->consume($this->build_guild_path($realm_slug, $name_slug), array());
 	}
 
 	/**
@@ -70,12 +65,7 @@ class battlenet_guild extends battlenet_resource
 			throw new battlenet_api_exception($user->lang['WOWAPI_NO_GUILD']);
 		}
 
-		if ($realm_slug === '')
-		{
-			throw new battlenet_api_exception($user->lang['WOWAPI_NO_REALMS']);
-		}
-
-		return $this->consume($realm_slug . '/' . $name_slug . '/achievements', array());
+		return $this->consume($this->build_guild_path($realm_slug, $name_slug) . '/achievements', array());
 	}
 
 	/**
@@ -94,12 +84,7 @@ class battlenet_guild extends battlenet_resource
 			throw new battlenet_api_exception($user->lang['WOWAPI_NO_GUILD']);
 		}
 
-		if ($realm_slug === '')
-		{
-			throw new battlenet_api_exception($user->lang['WOWAPI_NO_REALMS']);
-		}
-
-		return $this->consume($realm_slug . '/' . $name_slug . '/roster', array());
+		return $this->consume($this->build_guild_path($realm_slug, $name_slug) . '/roster', array());
 	}
 
 	/**
@@ -118,11 +103,25 @@ class battlenet_guild extends battlenet_resource
 			throw new battlenet_api_exception($user->lang['WOWAPI_NO_GUILD']);
 		}
 
+		return $this->consume($this->build_guild_path($realm_slug, $name_slug) . '/activity', array());
+	}
+
+	/**
+	 * Build the path segment for a guild API call.
+	 *
+	 * Forever edition guilds have no realm — the API path is just the
+	 * guild name slug. All other editions use "realm_slug/name_slug".
+	 *
+	 * @param string $realm_slug Lowercase hyphenated realm slug (empty for Forever)
+	 * @param string $name_slug  Lowercase hyphenated guild name slug
+	 * @return string Path segment for consume()
+	 */
+	private function build_guild_path(string $realm_slug, string $name_slug): string
+	{
 		if ($realm_slug === '')
 		{
-			throw new battlenet_api_exception($user->lang['WOWAPI_NO_REALMS']);
+			return $name_slug;
 		}
-
-		return $this->consume($realm_slug . '/' . $name_slug . '/activity', array());
+		return $realm_slug . '/' . $name_slug;
 	}
 }

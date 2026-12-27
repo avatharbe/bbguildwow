@@ -71,16 +71,30 @@ class battlenet_guild_test extends TestCase
 		$this->guild->getActivity('area-52', '');
 	}
 
-	public function test_activity_empty_realm_triggers_error(): void
+	public function test_activity_empty_realm_uses_name_only_path(): void
 	{
-		$GLOBALS['user'] = new \stdClass();
-		$GLOBALS['user']->lang = array(
-			'WOWAPI_NO_REALMS' => 'No realm specified',
-		);
-
-		$this->expectException(\avathar\bbguildwow\api\battlenet_api_exception::class);
-		$this->expectExceptionMessage('No realm specified');
 		$this->guild->getActivity('', 'Test-Guild');
+		$this->assertSame('Test-Guild/activity', $this->guild->last_method);
+	}
+
+	// ── Forever edition (realmless) endpoints ─────────────
+
+	public function test_forever_guild_path(): void
+	{
+		$this->guild->getGuild('', 'my-guild');
+		$this->assertSame('my-guild', $this->guild->last_method);
+	}
+
+	public function test_forever_roster_path(): void
+	{
+		$this->guild->getRoster('', 'my-guild');
+		$this->assertSame('my-guild/roster', $this->guild->last_method);
+	}
+
+	public function test_forever_achievements_path(): void
+	{
+		$this->guild->getAchievements('', 'my-guild');
+		$this->assertSame('my-guild/achievements', $this->guild->last_method);
 	}
 
 	protected function tearDown(): void
