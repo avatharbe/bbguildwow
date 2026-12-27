@@ -42,7 +42,7 @@ class wow_api_with_stubbed_sync_one extends wow_api
 		return $this->specs_result;
 	}
 
-	protected function sync_one_profile(array $player, $api): array
+	protected function sync_one_profile(array $player, $api, string $edition = 'retail'): array
 	{
 		$this->profile_call_count++;
 		return $this->profile_result;

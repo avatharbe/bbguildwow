@@ -241,16 +241,49 @@ class wow_api_sync_one_test extends TestCase
 		$this->assertStringContainsString('player_gender_id = 0', $captured_sql);
 	}
 
-	public function test_sync_one_profile_missing_gender_skips_write(): void
+	public function test_sync_one_profile_missing_gender_writes_level_only(): void
 	{
 		$this->character->scripted_response = array(
 			'response' => array('level' => 82),
+			'response_headers' => array('http_code' => 200),
+		);
+		$this->db->expects($this->once())->method('sql_query')
+			->with($this->stringContains('player_level = 80'));
+
+		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
+		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+
+		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
+	}
+
+	public function test_sync_one_profile_empty_response_skips_write(): void
+	{
+		$this->character->scripted_response = array(
+			'response' => array(),
 			'response_headers' => array('http_code' => 200),
 		);
 		$this->db->expects($this->never())->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
 		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+
+		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
+	}
+
+	public function test_sync_one_profile_forever_caps_level_at_60(): void
+	{
+		$this->character->scripted_response = array(
+			'response' => array('gender' => array('type' => 'MALE'), 'level' => 60),
+			'response_headers' => array('http_code' => 200),
+		);
+		$this->db->expects($this->once())->method('sql_query')
+			->with($this->logicalAnd(
+				$this->stringContains('player_level = 60'),
+				$this->stringContains('player_gender_id = 0')
+			));
+
+		$player = array('player_id' => 42, 'player_name' => 'shadowheart-ellwyn', 'player_realm' => '');
+		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet, 'forever'));
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}

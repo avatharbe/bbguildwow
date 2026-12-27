@@ -699,7 +699,7 @@ class wow_api implements game_api_interface
 	 * @param battlenet $api    Facade with ->character set
 	 * @return array{success: bool, error_code: string|int|null, stop_batch: bool}
 	 */
-	protected function sync_one_profile(array $player, battlenet $api): array
+	protected function sync_one_profile(array $player, battlenet $api, string $edition = 'retail'): array
 	{
 		$response = $api->character->getCharacter($player['player_realm'], $player['player_name']);
 		$data = isset($response['response']) ? $response['response'] : null;
@@ -716,11 +716,23 @@ class wow_api implements game_api_interface
 			return array('success' => false, 'error_code' => $error_code, 'stop_batch' => $http_code >= 500);
 		}
 
+		$updates = array();
+
 		if (isset($data['gender']['type']))
 		{
-			$gender_id = ($data['gender']['type'] === 'FEMALE') ? 1 : 0;
+			$updates[] = 'player_gender_id = ' . (($data['gender']['type'] === 'FEMALE') ? 1 : 0);
+		}
+
+		if (isset($data['level']))
+		{
+			$level_cap = isset(wow_provider::EDITION_LEVEL_CAP[$edition]) ? wow_provider::EDITION_LEVEL_CAP[$edition] : PHP_INT_MAX;
+			$updates[] = 'player_level = ' . min((int) $data['level'], $level_cap);
+		}
+
+		if (!empty($updates))
+		{
 			$this->db->sql_query('UPDATE ' . $this->bb_players_table .
-				' SET player_gender_id = ' . $gender_id .
+				' SET ' . implode(', ', $updates) .
 				' WHERE player_id = ' . (int) $player['player_id']);
 		}
 
@@ -1592,7 +1604,7 @@ class wow_api implements game_api_interface
 		// contract's core fields, so a failure here doesn't fail the whole
 		// character sync — only a 5xx aborts early, same budget-protection
 		// reasoning as the other sub-syncs.
-		$profile_outcome = $this->sync_one_profile($player_row, $api);
+		$profile_outcome = $this->sync_one_profile($player_row, $api, $edition);
 		if ($profile_outcome['stop_batch'])
 		{
 			unset($api);
@@ -1954,6 +1966,7 @@ class wow_api implements game_api_interface
 		$this->db->sql_freeresult($result);
 		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
 		$is_forever = ($edition === 'forever');
+		$level_cap = isset(wow_provider::EDITION_LEVEL_CAP[$edition]) ? wow_provider::EDITION_LEVEL_CAP[$edition] : PHP_INT_MAX;
 
 		$player_ids = array();
 		$oldplayers = array();
@@ -1990,7 +2003,7 @@ class wow_api implements game_api_interface
 			$char_name = $this->resolve_forever_character_name($char, $is_forever);
 			$realm_slug = $this->resolve_roster_realm($char, $is_forever);
 			$player_key = $char_name . '-' . $realm_slug;
-			$level = isset($char['level']) ? (int) $char['level'] : 0;
+			$level = isset($char['level']) ? min((int) $char['level'], $level_cap) : 0;
 
 			if (in_array($player_key, $to_add) && $level >= $min_level)
 			{
@@ -2042,7 +2055,7 @@ class wow_api implements game_api_interface
 
 				$sql_ary = array(
 					'player_name'         => ucwords($char_name),
-					'player_level'        => isset($char['level']) ? (int) $char['level'] : 0,
+					'player_level'        => isset($char['level']) ? min((int) $char['level'], $level_cap) : 0,
 					'player_race_id'      => $race_id,
 					'player_realm'        => $realm_slug,
 					'player_region'       => $region,

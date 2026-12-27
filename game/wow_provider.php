@@ -83,6 +83,14 @@ class wow_provider implements game_provider_interface, specialization_provider_i
 		return self::LANG_FALLBACK[$key] ?? $key;
 	}
 
+	const EDITION_LEVEL_CAP = array(
+		'forever'      => 60,
+		'classic_era'  => 60,
+		'classic_prog' => 80,
+		'classic_ann'  => 80,
+		'retail'       => 80,
+	);
+
 	private const LANG_FALLBACK = array(
 		'WOW_PROVIDER_GAME_NAME'   => 'World of Warcraft',
 		'WOW_PROVIDER_SPEC_LABEL'  => 'Specialization',
