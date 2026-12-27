@@ -167,7 +167,7 @@ class character_card_controller
 
 	protected function e($value): string
 	{
-		return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
+		return utf8_htmlspecialchars((string) $value);
 	}
 
 	/** Blizzard quality type => CSS suffix (colours in main_character_card.css). */
