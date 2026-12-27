@@ -1,6 +1,6 @@
 # bbGuild - World of Warcraft
 
-bbGuild WoW is the World of Warcraft plugin for bbGuild, a guild management extension for phpBB with roots in bbDKP and EQdkp. It brings WoW guild management into your forum, connecting to Blizzard’s Battle.net API to synchronize guild rosters, character profiles, specializations, equipment, and portraits. With support for Retail and Classic editions, plus an integrated achievement browser and guild activity feed, it helps your community keep track of its characters and progress in one place.
+bbGuild WoW is the World of Warcraft plugin for bbGuild, a guild management extension for phpBB with roots in bbDKP and EQdkp. It brings WoW guild management into your forum, connecting to Blizzard’s Battle.net API to synchronize guild rosters, character profiles, specializations, equipment, and portraits. With support for Retail, Forever, and Classic editions, plus an integrated achievement browser and guild activity feed, it helps your community keep track of its characters and progress in one place.
 
 **Version:** [![Latest Stable Version](https://img.shields.io/github/v/release/avatharbe/bbguildwow)](https://github.com/avatharbe/bbguildwow/releases)
 
@@ -13,7 +13,7 @@ bbGuild WoW is the World of Warcraft plugin for bbGuild, a guild management exte
 - **WoW Classes** - All 14 playable classes (Warrior, Paladin, Hunter, Rogue, Priest, Death Knight, Shaman, Mage, Warlock, Monk, Druid, Demon Hunter, Evoker) with color codes and level ranges
 - **WoW Races** - 15 playable races across Alliance and Horde factions, including Pandaren
 - **WoW Factions** - Alliance and Horde with faction-based guild styling
-- **WoW Classic Support** - Retail, Classic Era, Classic Progression, and Classic Anniversary editions with edition-aware API namespaces
+- **WoW Edition Support** - Retail, Forever, Classic Era, Classic Progression, and Classic Anniversary — each registered as its own game with edition-appropriate classes, races, and level caps
 - **Battle.net API** - OAuth 2.0 guild roster sync, character profiles, specializations, armory links, and portrait images
 - **Character Forum Avatars** - Claimed WoW characters automatically set the linked forum user's avatar to their Battle.net portrait, served through a dedicated asset controller
 - **Character Hover Card** - Hovering a member's main character in a forum post shows an AJAX tooltip with class, spec, item level, achievements, equipped gear (with bbTips tooltips), and links to the character profile and armory
@@ -40,7 +40,7 @@ bbGuild WoW is the World of Warcraft plugin for bbGuild, a guild management exte
 3. Copy the `bbguildwow` folder to `/ext/avathar/bbguildwow/`.
 4. Navigate in the ACP to `Customise -> Manage extensions`.
 5. Look for `bbGuild - World of Warcraft` under Disabled Extensions and click `Enable`.
-6. Go to ACP > bbGuild > Games and install the **World of Warcraft** game.
+6. Go to ACP > bbGuild > Games and install the WoW edition your guild plays (Retail, Forever, Classic Era, etc.).
 
 See the [Installation Guide](https://avatharbe.github.io/bbguildwow/INSTALL/) for detailed setup instructions including Battle.net API configuration.
 

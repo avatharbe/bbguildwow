@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0-dev 27/12/2026
+  - [NEW] WoW editions as separate game entries (#64): each WoW edition (Retail, Forever, Classic Era, Classic Progression, Classic Anniversary) is now its own game in bbGuild's registry, replacing the `game_edition` column discriminator. Each edition gets correctly-filtered classes, races, specs, and level cap at install time.
+  - [NEW] WoW Forever edition support (#61): Battle.net Forever API namespace, Skyborne races, level 60 cap, name-surname characters (no realm), ruleset display.
+  - [CHG] Migration `v230/edition_to_game_id` widens `game_id` from `VCHAR:10` to `VCHAR:20` across all bbGuild tables, then converts existing guild and player rows to edition-specific game_ids.
+  - [CHG] ACP edition dropdown removed — edition is now implicit in the game selected when creating a guild.
+  - [CHG] ACP sync progress bars use native `<progress>` element matching the achievements sync layout.
+  - [CHG] Version bumped to 2.3.0-dev; requires bbGuild core >= 2.2.0-rc1.
+
 ## 2.2.0-rc2 14/12/2026
   - [FIX] Character forum avatars returned 403 on production installs (#60): `character_avatar_driver::get_data()` returned the raw `files/bbguildwow/portraits/<id>.jpg` path, which is blocked by phpBB's `files/.htaccess` deny-all rule. Now routes portrait and render URLs through the asset controller (`app.php/bbguildwow/portrait/<id>`).
   - [FIX] `apply_avatar()` only filled empty avatars, even when the main character changed (#60): when a member switches their main character, the forum avatar is now always replaced. Claim still only fills an empty avatar slot.
