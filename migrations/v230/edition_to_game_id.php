@@ -2,7 +2,9 @@
 /**
  * bbGuild WoW Extension — migrate game_edition to separate game_id entries
  *
- * Converts guilds using game_id='wow' with a non-retail game_edition to
+ * Widens game_id from VCHAR:10 to VCHAR:20 across all bbGuild tables
+ * (the longest new value is 'wow_classic_prog' at 16 chars), then
+ * converts guilds using game_id='wow' with a non-retail game_edition to
  * use edition-specific game_ids (wow_forever, wow_classic_era, etc.).
  * Retail guilds keep game_id='wow' unchanged.
  *
@@ -20,6 +22,76 @@ class edition_to_game_id extends \phpbb\db\migration\migration
 		return [
 			'\avathar\bbguildwow\migrations\v220\enable_avatar_driver',
 		];
+	}
+
+	public function update_schema()
+	{
+		$tables = [
+			$this->table_prefix . 'bb_guild',
+			$this->table_prefix . 'bb_language',
+			$this->table_prefix . 'bb_factions',
+			$this->table_prefix . 'bb_classes',
+			$this->table_prefix . 'bb_races',
+			$this->table_prefix . 'bb_players',
+			$this->table_prefix . 'bb_games',
+			$this->table_prefix . 'bb_gameroles',
+		];
+
+		$change = [];
+		foreach ($tables as $table)
+		{
+			$change[$table] = [
+				'columns' => [
+					'game_id' => ['VCHAR:20', ''],
+				],
+			];
+		}
+
+		if ($this->db_tools->sql_table_exists($this->table_prefix . 'bb_specializations'))
+		{
+			$change[$this->table_prefix . 'bb_specializations'] = [
+				'columns' => [
+					'game_id' => ['VCHAR:20', ''],
+				],
+			];
+		}
+
+		return ['change_columns' => $change];
+	}
+
+	public function revert_schema()
+	{
+		$tables = [
+			$this->table_prefix . 'bb_guild',
+			$this->table_prefix . 'bb_language',
+			$this->table_prefix . 'bb_factions',
+			$this->table_prefix . 'bb_classes',
+			$this->table_prefix . 'bb_races',
+			$this->table_prefix . 'bb_players',
+			$this->table_prefix . 'bb_games',
+			$this->table_prefix . 'bb_gameroles',
+		];
+
+		$change = [];
+		foreach ($tables as $table)
+		{
+			$change[$table] = [
+				'columns' => [
+					'game_id' => ['VCHAR:10', ''],
+				],
+			];
+		}
+
+		if ($this->db_tools->sql_table_exists($this->table_prefix . 'bb_specializations'))
+		{
+			$change[$this->table_prefix . 'bb_specializations'] = [
+				'columns' => [
+					'game_id' => ['VCHAR:10', ''],
+				],
+			];
+		}
+
+		return ['change_columns' => $change];
 	}
 
 	public function update_data()
