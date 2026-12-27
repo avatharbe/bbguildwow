@@ -88,6 +88,7 @@ $lang = array_merge(
 	'WOW_EDITION_CLASSIC_PROG' => 'Classic (Progression)',
 	'WOW_EDITION_CLASSIC_ANN'  => 'Classic (Jubiläum)',
 	'WOW_EDITION_FOREVER'      => 'Forever',
+	'WOW_RULESET'              => 'Regelwerk',
 
 	// is_enableable() error messages
 	'BBGUILDWOW_PHP_VERSION_FAIL'		=> 'Diese Erweiterung benötigt PHP %1$s oder höher. Du verwendest PHP %2$s.',

@@ -60,7 +60,40 @@ class wow_api_process_guild_data_test extends TestCase
 		$result = $this->api->process_guild_data(array('level' => 25, 'battlegroup' => 'Vindication'), array());
 
 		$this->assertSame(0, $result['level'], 'guild level was removed from the modern API and must report 0');
-		$this->assertSame('', $result['battlegroup'], 'battlegroup was removed from the modern API and must report empty');
+		$this->assertSame('', $result['battlegroup'], 'battlegroup is empty when no ruleset is present');
+	}
+
+	public function test_battlegroup_stores_ruleset_name(): void
+	{
+		$result = $this->api->process_guild_data(array(
+			'ruleset' => array(
+				'name' => array(
+					'en_US' => 'Normal',
+					'en_GB' => 'Normal',
+					'de_DE' => 'Normal',
+				),
+				'id' => 2,
+			),
+			'_locale' => 'en_GB',
+		), array());
+
+		$this->assertSame('Normal', $result['battlegroup']);
+	}
+
+	public function test_battlegroup_uses_en_gb_fallback(): void
+	{
+		$result = $this->api->process_guild_data(array(
+			'ruleset' => array(
+				'name' => array(
+					'en_US' => 'Roleplay PvP',
+					'en_GB' => 'Roleplay PvP',
+				),
+				'id' => 15,
+			),
+			'_locale' => 'fr_FR',
+		), array());
+
+		$this->assertSame('Roleplay PvP', $result['battlegroup']);
 	}
 
 	// ── faction ────────────────────────────────────────────

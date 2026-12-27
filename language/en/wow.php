@@ -92,6 +92,7 @@ $lang = array_merge(
 	'WOW_EDITION_CLASSIC_PROG' => 'Classic (Progression)',
 	'WOW_EDITION_CLASSIC_ANN'  => 'Classic (Anniversary)',
 	'WOW_EDITION_FOREVER'      => 'Forever',
+	'WOW_RULESET'              => 'Ruleset',
 
 	// Sync phases
 	'WOW_PHASE_EQUIPMENT'      => 'Equipment',

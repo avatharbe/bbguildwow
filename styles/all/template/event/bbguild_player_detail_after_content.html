@@ -78,7 +78,7 @@
 		<div class="player-detail-pane panel">
 			<h4 class="player-detail-pane-title">{{ lang('WOW_CHARACTER_INFO') }}</h4>
 			{% if PLAYER_REALM %}
-			<dl><dt>{{ lang('REALM') }}:</dt><dd>{% if PLAYER_REGION %}{{ PLAYER_REGION }}-{% endif %}{{ PLAYER_REALM }}</dd></dl>
+			<dl><dt>{{ WOW_REALM_LABEL ? WOW_REALM_LABEL : lang('REALM') }}:</dt><dd>{% if PLAYER_REGION %}{{ PLAYER_REGION }}-{% endif %}{{ PLAYER_REALM }}</dd></dl>
 			{% endif %}
 			{% if WOW_PLAYER_SPEC %}
 			<dl><dt>{{ lang('WOW_SPECIALIZATION') }}:</dt><dd>{{ WOW_PLAYER_SPEC }}</dd></dl>

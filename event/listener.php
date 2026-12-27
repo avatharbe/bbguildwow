@@ -338,9 +338,11 @@ class listener implements EventSubscriberInterface
 
 		$player_id = (int) $event['player_id'];
 
-		$sql = 'SELECT game_id, player_spec, player_class_id, player_render_url
-			FROM ' . $this->bb_players_table . '
-			WHERE player_id = ' . $player_id;
+		$sql = 'SELECT p.game_id, p.player_spec, p.player_class_id, p.player_render_url, g.game_edition
+			FROM ' . $this->bb_players_table . ' p
+			LEFT JOIN ' . $phpbb_container->getParameter('avathar.bbguild.tables.bb_guild') . ' g
+				ON g.id = p.player_guild_id
+			WHERE p.player_id = ' . $player_id;
 		$result = $this->db->sql_query($sql);
 		$row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
@@ -472,6 +474,8 @@ class listener implements EventSubscriberInterface
 
 		$render_url = $this->asset_url_resolver->resolve_render_url((string) $row['player_render_url'], $player_id);
 
+		$edition = !empty($row['game_edition']) ? $row['game_edition'] : 'retail';
+
 		$this->template->assign_vars(array(
 			'WOW_PLAYER_SPEC'     => $spec,
 			'WOW_ROLE'            => $role,
@@ -481,6 +485,7 @@ class listener implements EventSubscriberInterface
 			'S_WOW_PLAYER'        => true,
 			'S_WOW_HAS_EQUIPMENT' => !empty($equipment),
 			'S_WOW_HAS_RENDER'    => !empty($render_url),
+			'WOW_REALM_LABEL'     => $this->language->lang($edition === 'forever' ? 'WOW_RULESET' : 'REALM'),
 		));
 	}
 

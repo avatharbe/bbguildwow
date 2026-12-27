@@ -288,6 +288,60 @@ class wow_api_sync_one_test extends TestCase
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
 
+	public function test_sync_one_profile_forever_stores_ruleset_in_player_realm(): void
+	{
+		$this->character->scripted_response = array(
+			'response' => array(
+				'gender' => array('type' => 'FEMALE'),
+				'level' => 42,
+				'ruleset' => array(
+					'name' => array(
+						'en_US' => 'Roleplay PvP',
+						'en_GB' => 'Roleplay PvP',
+					),
+					'id' => 15,
+				),
+			),
+			'response_headers' => array('http_code' => 200),
+		);
+		$this->db->expects($this->once())->method('sql_query')
+			->with($this->logicalAnd(
+				$this->stringContains('player_realm'),
+				$this->stringContains('Roleplay PvP'),
+				$this->stringContains('player_level = 42')
+			));
+
+		$player = array('player_id' => 42, 'player_name' => 'shadowheart-ellwyn', 'player_realm' => '');
+		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet, 'forever'));
+
+		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
+	}
+
+	public function test_sync_one_profile_retail_ignores_ruleset(): void
+	{
+		$this->character->scripted_response = array(
+			'response' => array(
+				'gender' => array('type' => 'MALE'),
+				'level' => 80,
+				'ruleset' => array(
+					'name' => array('en_GB' => 'Normal'),
+					'id' => 2,
+				),
+			),
+			'response_headers' => array('http_code' => 200),
+		);
+		$this->db->expects($this->once())->method('sql_query')
+			->with($this->logicalAnd(
+				$this->logicalNot($this->stringContains('player_realm')),
+				$this->stringContains('player_level = 80')
+			));
+
+		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
+		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet, 'retail'));
+
+		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
+	}
+
 	public function test_sync_one_profile_404_is_failure_without_stop_batch(): void
 	{
 		$this->character->scripted_response = array(

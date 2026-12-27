@@ -306,6 +306,7 @@ class wow_api implements game_api_interface
 		$result['_realm'] = $realm;
 		$result['_realm_slug'] = $realm_slug;
 		$result['_edition'] = $edition;
+		$result['_locale'] = $game->get_apilocale();
 
 		return $result;
 	}
@@ -495,8 +496,16 @@ class wow_api implements game_api_interface
 		// Guild level removed in modern API
 		$result['level'] = 0;
 
-		// Battlegroup removed in modern API
+		// Battlegroup removed in modern API; repurposed for Forever's ruleset
 		$result['battlegroup'] = '';
+		if (isset($raw_data['ruleset']['name']))
+		{
+			$locale = $raw_data['_locale'] ?? 'en_GB';
+			$result['battlegroup'] = $raw_data['ruleset']['name'][$locale]
+				?? $raw_data['ruleset']['name']['en_GB']
+				?? $raw_data['ruleset']['name']['en_US']
+				?? '';
+		}
 
 		// Faction: new API uses faction.type = 'ALLIANCE' or 'HORDE'. Only report
 		// a faction when the API actually provides one; otherwise leave it out of
@@ -727,6 +736,17 @@ class wow_api implements game_api_interface
 		{
 			$level_cap = isset(wow_provider::EDITION_LEVEL_CAP[$edition]) ? wow_provider::EDITION_LEVEL_CAP[$edition] : PHP_INT_MAX;
 			$updates[] = 'player_level = ' . min((int) $data['level'], $level_cap);
+		}
+
+		if ($edition === 'forever' && isset($data['ruleset']['name']))
+		{
+			$ruleset_name = $data['ruleset']['name']['en_GB']
+				?? $data['ruleset']['name']['en_US']
+				?? '';
+			if ($ruleset_name !== '')
+			{
+				$updates[] = "player_realm = '" . $this->db->sql_escape($ruleset_name) . "'";
+			}
 		}
 
 		if (!empty($updates))
@@ -1041,6 +1061,10 @@ class wow_api implements game_api_interface
 				break;
 			}
 
+			if ($edition === 'forever')
+			{
+				$player['player_realm'] = '';
+			}
 			$outcome = $this->sync_one_portrait($player, $api, $portrait_dir, $portrait_rel, $upload_path, $phpbb_root_path);
 
 			if ($outcome['success'])
@@ -1132,6 +1156,10 @@ class wow_api implements game_api_interface
 				break;
 			}
 
+			if ($edition === 'forever')
+			{
+				$player['player_realm'] = '';
+			}
 			$outcome = $this->sync_one_specs($player, $api);
 
 			if ($outcome['success'])
@@ -1515,6 +1543,10 @@ class wow_api implements game_api_interface
 				break;
 			}
 
+			if ($edition === 'forever')
+			{
+				$player['player_realm'] = '';
+			}
 			$outcome = $this->sync_one_equipment($player, $api, $equipment_table, $stat_table);
 
 			if ($outcome['success'])
@@ -1584,6 +1616,14 @@ class wow_api implements game_api_interface
 		$this->db->sql_freeresult($result);
 
 		$edition = !empty($guild_row['game_edition']) ? $guild_row['game_edition'] : 'retail';
+
+		// Forever stores the ruleset name in player_realm for display, but the
+		// API needs an empty realm to build the correct path. Override it here
+		// so every sub-sync method uses the empty string for API calls.
+		if ($edition === 'forever')
+		{
+			$player_row['player_realm'] = '';
+		}
 
 		$ext_path = $this->get_ext_path($phpbb_container);
 		$api = $this->create_battlenet('character', $player_row['player_region'], $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
