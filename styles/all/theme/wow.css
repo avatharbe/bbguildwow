@@ -423,6 +423,7 @@ h3.category {
     display: flex;
     flex-direction: column;
     gap: 2px;
+    padding-top: 40px;
 }
 
 /* The raw character render (Battle.net's "main-raw" asset) is a large
@@ -442,7 +443,7 @@ h3.category {
     flex: 0 1 300px;
     min-width: 200px;
     max-width: 300px;
-    aspect-ratio: 389 / 677;
+    aspect-ratio: 389 / 560;
     overflow: hidden;
     position: relative;
     border-radius: 6px;
@@ -452,9 +453,9 @@ h3.category {
     display: block;
     position: absolute;
     width: 411.31%;
-    height: 177.25%;
+    height: 214%;
     left: -139.59%;
-    top: -55.1%;
+    top: -66%;
     max-width: none;
 }
 
@@ -573,6 +574,11 @@ h3.category {
     .wow-equipment-grid-right,
     .wow-character-render {
         max-width: none;
+    }
+
+    .wow-equipment-grid-left,
+    .wow-equipment-grid-right {
+        padding-top: 0;
     }
 }
 
