@@ -200,7 +200,12 @@ ext/avathar/bbguildwow/
 ├── game/
 │   ├── wow_provider.php             # game_provider_interface + specialization_provider_interface
 │   ├── wow_installer.php            # Extends abstract_game_install (edition-aware)
-│   ├── wow_api.php                  # game_api_interface — orchestrates Battle.net API calls
+│   ├── wow_api.php                  # game_api_interface — slim adapter delegating to service classes
+│   ├── character_sync_service.php   # Batch + single-character sync (sync_one_*, sync_character)
+│   ├── equipment_parser.php         # Item parsing + icon resolution (parse_equipped_item)
+│   ├── activity_sync.php            # Guild activity feed sync (sync_guild_activity)
+│   ├── roster_sync.php              # Guild roster + rank sync (sync_guild_members)
+│   ├── emblem_renderer.php          # Guild crest GD rendering (create_emblem)
 │   ├── character_metrics.php        # Shared achievement points + item level queries (#368)
 │   └── class_colours.php            # Official WoW class colour hex codes
 ├── api/
@@ -262,7 +267,7 @@ ext/avathar/bbguildwow/
 
 ### `config/services.yml`
 
-The WoW plugin's service file is large (~370 lines). Below are the key patterns.
+The WoW plugin's service file is large (~420 lines). Below are the key patterns.
 
 **Edition-parameterized providers and installers** — each WoW edition (retail, forever, classic_era, classic_prog, classic_ann) gets its own installer and provider, differing only in the edition string passed as a constructor argument:
 
@@ -283,7 +288,33 @@ services:
         arguments: ['@dbal.conn', '@cache.driver', '@config', '@user', 'forever']
     # ... classic_era, classic_prog, classic_ann follow the same pattern
 
-    # --- Shared API adapter ---
+    # --- Service classes (extracted from wow_api — #67) ---
+    avathar.bbguildwow.emblem_renderer:
+        class: avathar\bbguildwow\game\emblem_renderer
+        arguments: ['@filesystem']
+
+    avathar.bbguildwow.equipment_parser:
+        class: avathar\bbguildwow\game\equipment_parser
+        arguments: ['@cache']
+
+    avathar.bbguildwow.activity_sync:
+        class: avathar\bbguildwow\game\activity_sync
+        arguments: ['@dbal.conn']
+
+    avathar.bbguildwow.roster_sync:
+        class: avathar\bbguildwow\game\roster_sync
+        arguments: ['@dbal.conn', '%avathar.bbguild.tables.bb_players%', '%avathar.bbguild.tables.bb_ranks%', '@avathar.bbguildwow.api']
+        calls:
+            - [set_language, ['@language']]
+
+    avathar.bbguildwow.character_sync_service:
+        class: avathar\bbguildwow\game\character_sync_service
+        arguments: ['@dbal.conn', '%avathar.bbguild.tables.bb_players%', '@filesystem', '@avathar.bbguildwow.equipment_parser']
+        calls:
+            - [set_language, ['@language']]
+            - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+
+    # --- Shared API adapter (slim — delegates to the services above) ---
     avathar.bbguildwow.api:
         class: avathar\bbguildwow\game\wow_api
         arguments:
@@ -296,6 +327,11 @@ services:
         calls:
             - [set_language, ['@language']]
             - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+            - [set_emblem_renderer, ['@avathar.bbguildwow.emblem_renderer']]
+            - [set_equipment_parser, ['@avathar.bbguildwow.equipment_parser']]
+            - [set_character_sync_service, ['@avathar.bbguildwow.character_sync_service']]
+            - [set_roster_sync, ['@avathar.bbguildwow.roster_sync']]
+            - [set_activity_sync, ['@avathar.bbguildwow.activity_sync']]
 
     # --- Provider per edition (5 total), each tagged ---
     avathar.bbguildwow.provider:
@@ -364,6 +400,30 @@ services:
 ```
 
 The `bbguild.game_provider` tag is what makes bbGuild core discover providers. The other tags integrate with core's separate registries (character sync, player detail tabs, portal modules) and phpBB's own systems (avatar drivers, event listeners, cron).
+
+## wow_api Delegation Architecture
+
+`wow_api.php` implements `game_api_interface` and is the single entry point for all external callers (controllers, cron tasks, event listeners, the character sync handler). Internally, it delegates to 5 focused service classes:
+
+```
+                    ┌─────────────────────────────────┐
+                    │          wow_api (~600 LOC)      │
+                    │  game_api_interface adapter      │
+                    │  fetch_*, create_battlenet(),    │
+                    │  to_slug(), static game data     │
+                    └────────────┬────────────────────┘
+                                 │ delegates via setter injection
+         ┌───────────┬───────────┼───────────┬───────────┐
+         ▼           ▼           ▼           ▼           ▼
+   ┌───────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
+   │ roster    │ │ activity │ │ character│ │equipment │ │ emblem   │
+   │ _sync     │ │ _sync    │ │ _sync    │ │ _parser  │ │ _renderer│
+   │           │ │          │ │ _service │ │          │ │          │
+   │ ~350 LOC  │ │ ~170 LOC │ │ ~700 LOC │ │ ~230 LOC │ │ ~110 LOC │
+   └───────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘
+```
+
+Each service class owns its own dependencies and can be tested independently. The delegation is transparent — all existing public method signatures on `wow_api` are unchanged, so no external caller needs modification.
 
 ## Routes
 
