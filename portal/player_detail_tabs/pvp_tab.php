@@ -33,7 +33,7 @@ class pvp_tab implements player_detail_tab_interface
 	/** @var string */
 	protected $guild_table;
 
-	private const BRACKETS = array('2v2', '3v3', 'rbg');
+	private const BRACKETS = array('2v2', '3v3', 'rbg', 'shuffle', 'blitz');
 
 	public function __construct(
 		wow_api $wow_api,
@@ -87,16 +87,50 @@ class pvp_tab implements player_detail_tab_interface
 
 		$edition = wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
 		$honor_level = 0;
+		$honorable_kills = 0;
 		$brackets = array();
+		$map_stats = array();
+
+		$bracket_labels = array(
+			'2v2'     => '2v2',
+			'3v3'     => '3v3',
+			'rbg'     => '10v10',
+			'shuffle' => 'Solo Shuffle',
+			'blitz'   => 'BG Blitz',
+		);
+
+		$bracket_types = array(
+			'2v2'     => 'ARENA',
+			'3v3'     => 'ARENA',
+			'rbg'     => 'BATTLEGROUNDS',
+			'shuffle' => 'ARENA',
+			'blitz'   => 'BATTLEGROUNDS',
+		);
 
 		if ($edition === 'retail')
 		{
 			try
 			{
 				$raw_pvp = $this->wow_api->fetch_pvp_summary($row['player_name'], $row['player_realm'], $row['player_region'], $edition);
-				if ($raw_pvp && isset($raw_pvp['honor_level']))
+				if ($raw_pvp)
 				{
-					$honor_level = (int) $raw_pvp['honor_level'];
+					$honor_level = (int) ($raw_pvp['honor_level'] ?? 0);
+					$honorable_kills = (int) ($raw_pvp['honorable_kills'] ?? 0);
+
+					if (!empty($raw_pvp['pvp_map_statistics']))
+					{
+						foreach ($raw_pvp['pvp_map_statistics'] as $map)
+						{
+							$played = (int) ($map['match_statistics']['played'] ?? 0);
+							$won = (int) ($map['match_statistics']['won'] ?? 0);
+							$map_stats[] = array(
+								'name'    => $map['world_map']['name'] ?? '',
+								'played'  => $played,
+								'won'     => $won,
+								'winrate' => ($played > 0) ? round(($won / $played) * 100) : 0,
+							);
+						}
+					}
 				}
 			}
 			catch (\Throwable $e)
@@ -123,7 +157,6 @@ class pvp_tab implements player_detail_tab_interface
 				}
 				catch (\Throwable $e)
 				{
-					// Bracket not available for this character
 				}
 			}
 		}
@@ -135,7 +168,8 @@ class pvp_tab implements player_detail_tab_interface
 
 			$this->template->assign_block_vars('pvp_bracket', array(
 				'BRACKET_ID'    => $b['id'],
-				'BRACKET_LABEL' => strtoupper($b['id']),
+				'BRACKET_LABEL' => $bracket_labels[$b['id']] ?? strtoupper($b['id']),
+				'BRACKET_TYPE'  => $bracket_types[$b['id']] ?? '',
 				'RATING'        => $b['rating'],
 				'SEASON_WON'    => $b['season_won'],
 				'SEASON_LOST'   => $b['season_lost'],
@@ -146,9 +180,21 @@ class pvp_tab implements player_detail_tab_interface
 			));
 		}
 
+		foreach ($map_stats as $m)
+		{
+			$this->template->assign_block_vars('pvp_map', array(
+				'MAP_NAME' => $m['name'],
+				'PLAYED'   => $m['played'],
+				'WON'      => $m['won'],
+				'WINRATE'  => $m['winrate'],
+			));
+		}
+
 		$this->template->assign_vars(array(
-			'WOW_PVP_HONOR_LEVEL'  => $honor_level,
-			'S_WOW_PVP_HAS_BRACKETS' => !empty($brackets),
+			'WOW_PVP_HONOR_LEVEL'     => $honor_level,
+			'WOW_PVP_HONORABLE_KILLS' => $honorable_kills,
+			'S_WOW_PVP_HAS_BRACKETS'  => !empty($brackets),
+			'S_WOW_PVP_HAS_MAP_STATS' => !empty($map_stats),
 		));
 
 		return '@avathar_bbguildwow/portal/pvp_tab.html';

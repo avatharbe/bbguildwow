@@ -251,14 +251,29 @@ class character_stats_controller
 	{
 		$raw_pvp = $this->wow_api->fetch_pvp_summary($name, $realm, $region, $edition);
 		$honor_level = 0;
+		$honorable_kills = 0;
+		$map_stats = array();
 
-		if ($raw_pvp && isset($raw_pvp['honor_level']))
+		if ($raw_pvp)
 		{
-			$honor_level = (int) $raw_pvp['honor_level'];
+			$honor_level = (int) ($raw_pvp['honor_level'] ?? 0);
+			$honorable_kills = (int) ($raw_pvp['honorable_kills'] ?? 0);
+
+			foreach ($raw_pvp['pvp_map_statistics'] ?? array() as $map)
+			{
+				$played = (int) ($map['match_statistics']['played'] ?? 0);
+				$won = (int) ($map['match_statistics']['won'] ?? 0);
+				$map_stats[] = array(
+					'name'    => $map['world_map']['name'] ?? '',
+					'played'  => $played,
+					'won'     => $won,
+					'winrate' => ($played > 0) ? round(($won / $played) * 100) : 0,
+				);
+			}
 		}
 
 		$brackets = array();
-		foreach (array('2v2', '3v3', 'rbg') as $bracket_id)
+		foreach (array('2v2', '3v3', 'rbg', 'shuffle', 'blitz') as $bracket_id)
 		{
 			try
 			{
@@ -284,6 +299,11 @@ class character_stats_controller
 			}
 		}
 
-		return array('honor_level' => $honor_level, 'brackets' => $brackets);
+		return array(
+			'honor_level'     => $honor_level,
+			'honorable_kills' => $honorable_kills,
+			'brackets'        => $brackets,
+			'map_stats'       => $map_stats,
+		);
 	}
 }

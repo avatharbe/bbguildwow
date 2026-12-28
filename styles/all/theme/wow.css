@@ -808,38 +808,69 @@ h3.category {
     }
 }
 
-/* PvP bracket cards (#23) */
+/* PvP tab (#23) */
+.pvp-summary {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 16px;
+}
+
+.pvp-summary-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.pvp-summary-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #a0a0a0;
+}
+
+.pvp-summary-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8b700;
+}
+
 .pvp-brackets {
     display: flex;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-top: 10px;
+    margin-bottom: 20px;
 }
 
 .pvp-bracket-card {
-    flex: 1 1 160px;
-    max-width: 220px;
+    flex: 1 1 140px;
+    max-width: 180px;
     background: rgba(0, 0, 0, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 6px;
-    padding: 14px;
+    padding: 12px;
     text-align: center;
 }
 
 .pvp-bracket-header {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
+    color: #e0d0a0;
+    margin-bottom: 2px;
+}
+
+.pvp-bracket-type {
+    font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: #a0a0a0;
+    color: #888;
     margin-bottom: 6px;
 }
 
 .pvp-bracket-rating {
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 700;
     color: #f8b700;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 .pvp-bracket-record {
@@ -847,11 +878,11 @@ h3.category {
     margin-bottom: 4px;
 }
 
-.pvp-bracket-record .pvp-wins {
+.pvp-wins {
     color: #4caf50;
 }
 
-.pvp-bracket-record .pvp-losses {
+.pvp-losses {
     color: #f44336;
 }
 
@@ -864,5 +895,38 @@ h3.category {
     font-size: 11px;
     color: #888;
     margin-top: 4px;
+}
+
+.pvp-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #e0d0a0;
+    margin: 16px 0 8px;
+}
+
+.pvp-map-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.pvp-map-table th {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #e0d0a0;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.pvp-map-table td {
+    padding: 5px 8px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.pvp-stat-cell {
+    text-align: center;
 }
 

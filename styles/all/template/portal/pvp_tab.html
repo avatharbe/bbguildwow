@@ -1,18 +1,28 @@
 <div class="player-detail-body">
 	<fieldset>
 		<legend>{{ lang('WOW_PVP') }}</legend>
-		{% if WOW_PVP_HONOR_LEVEL > 0 %}
-		<dl>
-			<dt>{{ lang('WOW_HONOR_LEVEL') }}:</dt>
-			<dd>{{ WOW_PVP_HONOR_LEVEL }}</dd>
-		</dl>
-		{% endif %}
+
+		<div class="pvp-summary">
+			{% if WOW_PVP_HONOR_LEVEL > 0 %}
+			<div class="pvp-summary-stat">
+				<span class="pvp-summary-label">{{ lang('WOW_HONOR_LEVEL') }}</span>
+				<span class="pvp-summary-value">{{ WOW_PVP_HONOR_LEVEL }}</span>
+			</div>
+			{% endif %}
+			{% if WOW_PVP_HONORABLE_KILLS > 0 %}
+			<div class="pvp-summary-stat">
+				<span class="pvp-summary-label">{{ lang('WOW_PVP_HONORABLE_KILLS') }}</span>
+				<span class="pvp-summary-value">{{ WOW_PVP_HONORABLE_KILLS|number_format }}</span>
+			</div>
+			{% endif %}
+		</div>
 
 		{% if S_WOW_PVP_HAS_BRACKETS %}
 		<div class="pvp-brackets">
 			{% for bracket in loops.pvp_bracket %}
 			<div class="pvp-bracket-card">
 				<div class="pvp-bracket-header">{{ bracket.BRACKET_LABEL }}</div>
+				<div class="pvp-bracket-type">{{ bracket.BRACKET_TYPE }}</div>
 				<div class="pvp-bracket-rating">{{ bracket.RATING }}</div>
 				<div class="pvp-bracket-record">
 					<span class="pvp-wins">{{ bracket.SEASON_WON }}W</span>
@@ -28,7 +38,33 @@
 			</div>
 			{% endfor %}
 		</div>
-		{% elseif WOW_PVP_HONOR_LEVEL == 0 %}
+		{% endif %}
+
+		{% if S_WOW_PVP_HAS_MAP_STATS %}
+		<h3 class="pvp-section-title">{{ lang('WOW_PVP_LIFETIME_HISTORY') }}</h3>
+		<table class="pvp-map-table" cellspacing="1" cellpadding="4">
+			<thead>
+				<tr>
+					<th>{{ lang('WOW_PVP_BATTLEGROUND') }}</th>
+					<th>{{ lang('WOW_PVP_GAMES') }}</th>
+					<th>{{ lang('WOW_PVP_WINS') }}</th>
+					<th>{{ lang('WOW_PVP_WIN_RATE') }}</th>
+				</tr>
+			</thead>
+			<tbody>
+			{% for map in loops.pvp_map %}
+				<tr>
+					<td>{{ map.MAP_NAME }}</td>
+					<td class="pvp-stat-cell">{{ map.PLAYED }}</td>
+					<td class="pvp-stat-cell pvp-wins">{{ map.WON }}</td>
+					<td class="pvp-stat-cell">{{ map.WINRATE }}%</td>
+				</tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		{% endif %}
+
+		{% if not S_WOW_PVP_HAS_BRACKETS and not S_WOW_PVP_HAS_MAP_STATS and WOW_PVP_HONOR_LEVEL == 0 %}
 		<p>{{ lang('WOW_PVP_NO_DATA') }}</p>
 		{% endif %}
 	</fieldset>
