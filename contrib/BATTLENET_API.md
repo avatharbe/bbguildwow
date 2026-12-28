@@ -1,5 +1,13 @@
 # Battle.net API Reference
 
+> **Blizzard developer portal:** [develop.battle.net](https://develop.battle.net/)
+>
+> [Getting Started](https://develop.battle.net/documentation/guides/getting-started) · [Using OAuth](https://develop.battle.net/documentation/guides/using-oauth) · [Regionality](https://develop.battle.net/documentation/guides/regionality-and-apis)
+>
+> [WoW Game Data APIs](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) · [WoW Profile APIs](https://develop.battle.net/documentation/world-of-warcraft/profile-apis) · [WoW Classic Game Data APIs](https://develop.battle.net/documentation/world-of-warcraft-classic/game-data-apis) · [WoW Classic Profile APIs](https://develop.battle.net/documentation/world-of-warcraft-classic/profile-apis)
+>
+> Blizzard does not publish an OpenAPI/Swagger specification. Third-party mirrors exist on [apis.io](https://apis.io/providers/activision-blizzard/) but are unofficial and may be incomplete.
+
 ## Overview
 
 This extension integrates with the Blizzard Battle.net **Game Data API** and **Profile API** (OAuth 2.0) to provide:
@@ -24,6 +32,8 @@ This extension integrates with the Blizzard Battle.net **Game Data API** and **P
 - **Realm status** — Query realm availability
 
 ## Authentication
+
+> [Using OAuth](https://develop.battle.net/documentation/guides/using-oauth) · [Client Credentials Flow](https://develop.battle.net/documentation/guides/using-oauth/client-credentials-flow) · [Authorization Code Flow](https://develop.battle.net/documentation/guides/using-oauth/authorization-code-flow)
 
 The API uses **OAuth 2.0 Client Credentials Grant**:
 
@@ -124,6 +134,8 @@ battlenet (factory)
 
 ## Guild API
 
+> Blizzard docs: [Guild API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) (Game Data APIs → Guild API)
+
 **Resource:** `battlenet_guild` — endpoint `data/wow/guild`, namespace `profile`
 
 | Method | HTTP Request |
@@ -171,6 +183,8 @@ The roster endpoint returns `members[]` with each member's character summary:
 
 ## Character API
 
+> Blizzard docs: [Character Profile](https://develop.battle.net/documentation/world-of-warcraft/profile-apis) (Profile APIs → Character Profile, Character Media, Character Equipment, Character Specializations, Character Statistics, Character Professions, Character Mythic Keystone Profile, Character PvP, Character Achievements)
+
 **Resource:** `battlenet_character` — endpoint `profile/wow/character`, namespace `profile`
 
 | Method | HTTP Request |
@@ -197,6 +211,8 @@ All requests include `?namespace=profile-{region}&locale={locale}`.
 
 ## Realm API
 
+> Blizzard docs: [Realm API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) (Game Data APIs → Realm API)
+
 **Resource:** `battlenet_realm` — endpoint `realm`, namespace `dynamic`
 
 | Method | HTTP Request |
@@ -208,6 +224,8 @@ All requests include `?namespace=profile-{region}&locale={locale}`.
 
 ## Achievement API
 
+> Blizzard docs: [Achievement API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) (Game Data APIs → Achievement API)
+
 **Resource:** `battlenet_achievement` — endpoint `data/wow/achievement`, namespace `static`
 
 | Method | HTTP Request |
@@ -217,6 +235,8 @@ All requests include `?namespace=profile-{region}&locale={locale}`.
 The factory's `'achievement'` case also creates a `battlenet_achievement_media` instance alongside the achievement resource, so callers can resolve achievement icons without constructing a separate factory instance.
 
 ## Achievement Category API
+
+> Blizzard docs: [Achievement API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) (Game Data APIs → Achievement API → Achievement Category Index / Detail)
 
 **Resource:** `battlenet_achievement_category` — endpoint `data/wow/achievement-category`, namespace `static`
 
@@ -229,6 +249,8 @@ Returns the full achievement category tree (root and child categories). Used by 
 
 ## Achievement Media API
 
+> Blizzard docs: [Achievement API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) (Game Data APIs → Achievement API → Achievement Media)
+
 **Resource:** `battlenet_achievement_media` — endpoint `data/wow/media/achievement`, namespace `static`
 
 | Method | HTTP Request |
@@ -238,6 +260,8 @@ Returns the full achievement category tree (root and child categories). Used by 
 Achievement detail (`getAchievementDetail()`) only links to its icon via `media.key.href` — it never embeds the asset URL inline. This separate endpoint resolves the actual icon URL from Blizzard's render CDN.
 
 ## Static Game Data API
+
+> Blizzard docs: [Playable Class API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) · [Playable Race API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) · [Guild Crest API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) · [Item API](https://develop.battle.net/documentation/world-of-warcraft/game-data-apis) (all under Game Data APIs)
 
 **Resource:** `battlenet_static_data` — endpoint `data/wow`, namespace `static`
 
@@ -283,7 +307,7 @@ Set in ACP > bbGuild > Games > Edit World of Warcraft:
 
 | Field | Description |
 |-------|-------------|
-| **Client ID** | Your Blizzard API client ID from [develop.battle.net](https://develop.battle.net/access/clients) |
+| **Client ID** | Your Blizzard API client ID from [develop.battle.net/access/clients](https://develop.battle.net/access/clients) |
 | **Client Secret** | Your Blizzard API client secret |
 | **Locale** | Determines the language of API responses (e.g. `en_GB`, `de_DE`) |
 
