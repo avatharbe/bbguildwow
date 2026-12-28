@@ -9,6 +9,7 @@ namespace avathar\bbguildwow\tests\game;
 
 use PHPUnit\Framework\TestCase;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\equipment_parser;
 
 class wow_api_test extends TestCase
 {
@@ -24,6 +25,7 @@ class wow_api_test extends TestCase
 		$filesystem = new \phpbb\filesystem\filesystem();
 
 		$this->api = new wow_api($cache, $db, 'phpbb_guild_wow', 'phpbb_players', 'phpbb_ranks', $filesystem);
+		$this->api->set_equipment_parser(new equipment_parser($cache));
 	}
 
 	// ── to_slug() ──────────────────────────────────────────
@@ -47,33 +49,6 @@ class wow_api_test extends TestCase
 	public function test_to_slug(string $input, string $expected): void
 	{
 		$this->assertSame($expected, $this->api->to_slug($input));
-	}
-
-	// ── error_label() (private — via reflection) ───────────
-
-	public function error_label_data(): array
-	{
-		return array(
-			'404'        => array(404, '404 Not Found'),
-			'403'        => array(403, '403 Forbidden'),
-			'500'        => array(500, '500 Server Error'),
-			'503'        => array(503, '503 Service Unavailable'),
-			'no_avatar'  => array('no_avatar', 'No avatar data'),
-			'no_spec'    => array('no_spec', 'No spec data'),
-			'unknown'    => array('unknown', 'Unknown error'),
-			'unmapped'   => array(429, 'HTTP 429'),
-		);
-	}
-
-	/**
-	 * @dataProvider error_label_data
-	 */
-	public function test_error_label($code, string $expected): void
-	{
-		$method = new \ReflectionMethod(wow_api::class, 'error_label');
-		$method->setAccessible(true);
-
-		$this->assertSame($expected, $method->invoke($this->api, $code));
 	}
 
 	// ── get_player_armory_url() ────────────────────────────

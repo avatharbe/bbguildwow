@@ -9,6 +9,7 @@ namespace avathar\bbguildwow\tests\game;
 
 use PHPUnit\Framework\TestCase;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\activity_sync;
 
 class wow_api_sync_guild_activity_test extends TestCase
 {
@@ -53,7 +54,9 @@ class wow_api_sync_guild_activity_test extends TestCase
 		});
 		$this->db->method('sql_query')->willReturn(true);
 
-		return new wow_api($cache, $this->db, 'phpbb_guild_wow', 'phpbb_players', 'phpbb_ranks', $filesystem);
+		$api = new wow_api($cache, $this->db, 'phpbb_guild_wow', 'phpbb_players', 'phpbb_ranks', $filesystem);
+		$api->set_activity_sync(new activity_sync($this->db));
+		return $api;
 	}
 
 	private function activity(string $type, int $timestamp_ms, string $character = ''): array

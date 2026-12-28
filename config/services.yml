@@ -47,6 +47,46 @@ services:
             - '@user'
             - 'classic_ann'
 
+    # --- Extracted service classes (#67) ---
+
+    avathar.bbguildwow.emblem_renderer:
+        class: avathar\bbguildwow\game\emblem_renderer
+        arguments:
+            - '@filesystem'
+
+    avathar.bbguildwow.equipment_parser:
+        class: avathar\bbguildwow\game\equipment_parser
+        arguments:
+            - '@cache'
+
+    avathar.bbguildwow.activity_sync:
+        class: avathar\bbguildwow\game\activity_sync
+        arguments:
+            - '@dbal.conn'
+
+    avathar.bbguildwow.roster_sync:
+        class: avathar\bbguildwow\game\roster_sync
+        arguments:
+            - '@dbal.conn'
+            - '%avathar.bbguild.tables.bb_players%'
+            - '%avathar.bbguild.tables.bb_ranks%'
+            - '@avathar.bbguildwow.api'
+        calls:
+            - [set_language, ['@language']]
+
+    avathar.bbguildwow.character_sync_service:
+        class: avathar\bbguildwow\game\character_sync_service
+        arguments:
+            - '@dbal.conn'
+            - '%avathar.bbguild.tables.bb_players%'
+            - '@filesystem'
+            - '@avathar.bbguildwow.equipment_parser'
+        calls:
+            - [set_language, ['@language']]
+            - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+
+    # --- Slim wow_api adapter ---
+
     avathar.bbguildwow.api:
         class: avathar\bbguildwow\game\wow_api
         arguments:
@@ -59,6 +99,11 @@ services:
         calls:
             - [set_language, ['@language']]
             - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+            - [set_emblem_renderer, ['@avathar.bbguildwow.emblem_renderer']]
+            - [set_equipment_parser, ['@avathar.bbguildwow.equipment_parser']]
+            - [set_character_sync_service, ['@avathar.bbguildwow.character_sync_service']]
+            - [set_roster_sync, ['@avathar.bbguildwow.roster_sync']]
+            - [set_activity_sync, ['@avathar.bbguildwow.activity_sync']]
 
     avathar.bbguildwow.provider:
         class: avathar\bbguildwow\game\wow_provider

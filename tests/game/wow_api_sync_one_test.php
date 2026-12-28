@@ -9,6 +9,8 @@ namespace avathar\bbguildwow\tests\game;
 
 use PHPUnit\Framework\TestCase;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\character_sync_service;
+use avathar\bbguildwow\game\equipment_parser;
 use avathar\bbguildwow\api\battlenet;
 use avathar\bbguildwow\api\battlenet_character;
 use avathar\bbguildwow\api\battlenet_static_data;
@@ -65,8 +67,8 @@ class wow_api_sync_one_test extends TestCase
 	/** @var \PHPUnit\Framework\MockObject\MockObject|\phpbb\db\driver\driver_interface */
 	private $db;
 
-	/** @var wow_api */
-	private $api;
+	/** @var character_sync_service */
+	private $service;
 
 	/** @var scripted_battlenet_character */
 	private $character;
@@ -83,36 +85,34 @@ class wow_api_sync_one_test extends TestCase
 	/** @var \PHPUnit\Framework\MockObject\MockObject|\phpbb\cache\service */
 	private $cache;
 
+	/** @var equipment_parser */
+	private $equipment_parser;
+
+	/** @var equipment_parser|\PHPUnit\Framework\MockObject\MockObject Mock for icon resolution tests */
+	private $equipment_parser_mock;
+
 	protected function setUp(): void
 	{
 		parent::setUp();
 
-		// service::get()/put() are handled via __call() (forwarded to the
-		// driver), not declared directly, so createMock() can't stub them —
-		// addMethods() adds them to the mock's surface instead.
 		$this->cache = $this->getMockBuilder(\phpbb\cache\service::class)
 			->disableOriginalConstructor()
 			->addMethods(array('get', 'put'))
 			->getMock();
-		// No default get()/put() stub: only the item-icon-resolution tests
-		// below ever call the cache, and they configure it explicitly.
 		$this->db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$this->db->method('sql_escape')->willReturnCallback(function ($s) { return addslashes($s); });
 		$this->db->method('sql_build_array')->willReturnCallback(function ($type, $data) {
 			return '(' . implode(',', array_keys($data)) . ') VALUES (\'' . implode('\',\'', $data) . '\')';
 		});
 		$filesystem = new \phpbb\filesystem\filesystem();
+		$this->equipment_parser = new equipment_parser($this->cache);
 
-		// resolve_item_icon_url() builds its own dedicated 'playable-data'
-		// facade internally on a cache miss (see wow_api.php) — get_game_from_db()/
-		// get_ext_path()/create_battlenet() are stubbed here, matching
-		// wow_api_sync_character_test.php's established seam, so tests can
-		// control what that facade resolves to without a real container or
-		// Battle.net API. Every other method on $this->api runs for real.
-		$this->api = $this->getMockBuilder(wow_api::class)
-			->setConstructorArgs(array($this->cache, $this->db, 'phpbb_guild_wow', 'phpbb_players', 'phpbb_ranks', $filesystem))
+		$this->equipment_parser_mock = $this->getMockBuilder(equipment_parser::class)
+			->setConstructorArgs(array($this->cache))
 			->onlyMethods(array('get_game_from_db', 'get_ext_path', 'create_battlenet'))
 			->getMock();
+
+		$this->service = new character_sync_service($this->db, 'phpbb_players', $filesystem, $this->equipment_parser);
 
 		$this->character = new scripted_battlenet_character();
 		$this->static_data = new scripted_battlenet_static_data();
@@ -121,18 +121,8 @@ class wow_api_sync_one_test extends TestCase
 			->getMock();
 		$this->battlenet->character = $this->character;
 
-		// The facade resolve_item_icon_url() gets back from its stubbed
-		// create_battlenet() call — separate from $this->battlenet, which is
-		// the 'character'-typed facade passed into sync_one_equipment() etc.
 		$this->static_data_facade = (new \ReflectionClass(battlenet::class))->newInstanceWithoutConstructor();
 		$this->static_data_facade->static_data = $this->static_data;
-	}
-
-	private function invoke_protected(string $method, array $args)
-	{
-		$reflection = new \ReflectionMethod(wow_api::class, $method);
-		$reflection->setAccessible(true);
-		return $reflection->invokeArgs($this->api, $args);
 	}
 
 	// ── sync_one_specs() ────────────────────────────────────
@@ -148,7 +138,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->callback(function ($sql) use (&$captured_sql) { $captured_sql = $sql; return true; }));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_specs', array($player, $this->battlenet));
+		$result = $this->service->sync_one_specs($player, $this->battlenet);
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 		$this->assertStringContainsString("player_spec = 'Fury'", $captured_sql);
@@ -169,7 +159,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->callback(function ($sql) use (&$captured_sql) { $captured_sql = $sql; return true; }));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_specs', array($player, $this->battlenet));
+		$result = $this->service->sync_one_specs($player, $this->battlenet);
 
 		$this->assertSame(array('success' => false, 'error_code' => 404, 'stop_batch' => false), $result);
 		$this->assertStringContainsString("player_spec = 'N/A'", $captured_sql);
@@ -184,7 +174,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->expects($this->never())->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_specs', array($player, $this->battlenet, false));
+		$result = $this->service->sync_one_specs($player, $this->battlenet, false);
 
 		$this->assertSame(array('success' => false, 'error_code' => 404, 'stop_batch' => false), $result);
 	}
@@ -198,7 +188,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_specs', array($player, $this->battlenet));
+		$result = $this->service->sync_one_specs($player, $this->battlenet);
 
 		$this->assertFalse($result['success']);
 		$this->assertTrue($result['stop_batch']);
@@ -217,7 +207,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->callback(function ($sql) use (&$captured_sql) { $captured_sql = $sql; return true; }));
 
 		$player = array('player_id' => 42, 'player_name' => 'Hegazi', 'player_realm' => 'silvermoon');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+		$result = $this->service->sync_one_profile($player, $this->battlenet);
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 		$this->assertStringContainsString('player_gender_id = 1', $captured_sql);
@@ -235,7 +225,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->callback(function ($sql) use (&$captured_sql) { $captured_sql = $sql; return true; }));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+		$result = $this->service->sync_one_profile($player, $this->battlenet);
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 		$this->assertStringContainsString('player_gender_id = 0', $captured_sql);
@@ -251,7 +241,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->stringContains('player_level = 80'));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+		$result = $this->service->sync_one_profile($player, $this->battlenet);
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -265,7 +255,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->expects($this->never())->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+		$result = $this->service->sync_one_profile($player, $this->battlenet);
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -283,7 +273,7 @@ class wow_api_sync_one_test extends TestCase
 			));
 
 		$player = array('player_id' => 42, 'player_name' => 'shadowheart-ellwyn', 'player_realm' => '');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet, 'forever'));
+		$result = $this->service->sync_one_profile($player, $this->battlenet, 'forever');
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -312,7 +302,7 @@ class wow_api_sync_one_test extends TestCase
 			));
 
 		$player = array('player_id' => 42, 'player_name' => 'shadowheart-ellwyn', 'player_realm' => '');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet, 'forever'));
+		$result = $this->service->sync_one_profile($player, $this->battlenet, 'forever');
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -337,7 +327,7 @@ class wow_api_sync_one_test extends TestCase
 			));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet, 'retail'));
+		$result = $this->service->sync_one_profile($player, $this->battlenet, 'retail');
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -351,7 +341,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->expects($this->never())->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+		$result = $this->service->sync_one_profile($player, $this->battlenet);
 
 		$this->assertSame(array('success' => false, 'error_code' => 404, 'stop_batch' => false), $result);
 	}
@@ -364,7 +354,7 @@ class wow_api_sync_one_test extends TestCase
 		);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_profile', array($player, $this->battlenet));
+		$result = $this->service->sync_one_profile($player, $this->battlenet);
 
 		$this->assertFalse($result['success']);
 		$this->assertTrue($result['stop_batch']);
@@ -388,10 +378,10 @@ class wow_api_sync_one_test extends TestCase
 			->with(42, $response_data)
 			->willReturn(array('success' => true, 'count' => 1));
 
-		$this->api->set_achievement_model($achievement_model);
+		$this->service->set_achievement_model($achievement_model);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_achievements', array($player, $this->battlenet));
+		$result = $this->service->sync_one_achievements($player, $this->battlenet);
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -407,7 +397,7 @@ class wow_api_sync_one_test extends TestCase
 		);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_achievements', array($player, $this->battlenet));
+		$result = $this->service->sync_one_achievements($player, $this->battlenet);
 
 		$this->assertFalse($result['success']);
 		$this->assertTrue($result['stop_batch']);
@@ -421,7 +411,7 @@ class wow_api_sync_one_test extends TestCase
 		);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_achievements', array($player, $this->battlenet));
+		$result = $this->service->sync_one_achievements($player, $this->battlenet);
 
 		$this->assertSame(array('success' => false, 'error_code' => 404, 'stop_batch' => false), $result);
 	}
@@ -434,7 +424,7 @@ class wow_api_sync_one_test extends TestCase
 		);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_achievements', array($player, $this->battlenet));
+		$result = $this->service->sync_one_achievements($player, $this->battlenet);
 
 		$this->assertFalse($result['success']);
 		$this->assertTrue($result['stop_batch']);
@@ -451,7 +441,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->expects($this->exactly(2))->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_equipment', array($player, $this->battlenet, 'bb_player_equipment', 'bb_player_item_stat'));
+		$result = $this->service->sync_one_equipment($player, $this->battlenet, 'bb_player_equipment', 'bb_player_item_stat');
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
@@ -465,7 +455,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_equipment', array($player, $this->battlenet, 'bb_player_equipment', 'bb_player_item_stat'));
+		$result = $this->service->sync_one_equipment($player, $this->battlenet, 'bb_player_equipment', 'bb_player_item_stat');
 
 		$this->assertFalse($result['success']);
 	}
@@ -487,9 +477,9 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_zero_item_id_returns_empty_without_api_call(): void
 	{
 		$this->cache->expects($this->never())->method('get');
-		$this->api->expects($this->never())->method('create_battlenet');
+		$this->equipment_parser_mock->expects($this->never())->method('create_battlenet');
 
-		$result = $this->invoke_protected('resolve_item_icon_url', array(0, 'eu'));
+		$result = $this->equipment_parser_mock->resolve_item_icon_url(0, 'eu');
 
 		$this->assertSame('', $result);
 		$this->assertSame(0, $this->static_data->call_count);
@@ -498,9 +488,9 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_cache_hit_skips_api_call(): void
 	{
 		$this->cache->method('get')->willReturn('https://render.worldofwarcraft.com/icons/56/cached.jpg');
-		$this->api->expects($this->never())->method('create_battlenet');
+		$this->equipment_parser_mock->expects($this->never())->method('create_battlenet');
 
-		$result = $this->invoke_protected('resolve_item_icon_url', array(50468, 'eu'));
+		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('https://render.worldofwarcraft.com/icons/56/cached.jpg', $result);
 		$this->assertSame(0, $this->static_data->call_count);
@@ -509,9 +499,9 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_cache_miss_fetches_and_caches(): void
 	{
 		$this->cache->method('get')->willReturn(false);
-		$this->api->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->api->method('get_ext_path')->willReturn('/ext/path/');
-		$this->api->method('create_battlenet')->willReturn($this->static_data_facade);
+		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
+		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
+		$this->equipment_parser_mock->method('create_battlenet')->willReturn($this->static_data_facade);
 		$this->static_data->scripted_response = array(
 			'response' => array('assets' => array(
 				array('key' => 'icon', 'value' => 'https://render.worldofwarcraft.com/icons/56/999.jpg'),
@@ -524,7 +514,7 @@ class wow_api_sync_one_test extends TestCase
 			$this->anything()
 		);
 
-		$result = $this->invoke_protected('resolve_item_icon_url', array(50468, 'eu'));
+		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('https://render.worldofwarcraft.com/icons/56/999.jpg', $result);
 		$this->assertSame(1, $this->static_data->call_count);
@@ -533,9 +523,9 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_missing_icon_asset_returns_empty_and_does_not_cache(): void
 	{
 		$this->cache->method('get')->willReturn(false);
-		$this->api->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->api->method('get_ext_path')->willReturn('/ext/path/');
-		$this->api->method('create_battlenet')->willReturn($this->static_data_facade);
+		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
+		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
+		$this->equipment_parser_mock->method('create_battlenet')->willReturn($this->static_data_facade);
 		$this->static_data->scripted_response = array(
 			'response' => array('assets' => array(
 				array('key' => 'other', 'value' => 'https://example.com/nope.jpg'),
@@ -544,7 +534,7 @@ class wow_api_sync_one_test extends TestCase
 		);
 		$this->cache->expects($this->never())->method('put');
 
-		$result = $this->invoke_protected('resolve_item_icon_url', array(50468, 'eu'));
+		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('', $result);
 	}
@@ -557,12 +547,12 @@ class wow_api_sync_one_test extends TestCase
 		// that never populated ->static_data. Must degrade gracefully, not
 		// fatal on a call to a null property.
 		$this->cache->method('get')->willReturn(false);
-		$this->api->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->api->method('get_ext_path')->willReturn('/ext/path/');
+		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
+		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
 		$facade_without_static_data = (new \ReflectionClass(battlenet::class))->newInstanceWithoutConstructor();
-		$this->api->method('create_battlenet')->willReturn($facade_without_static_data);
+		$this->equipment_parser_mock->method('create_battlenet')->willReturn($facade_without_static_data);
 
-		$result = $this->invoke_protected('resolve_item_icon_url', array(50468, 'eu'));
+		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('', $result);
 		$this->assertSame(0, $this->static_data->call_count);
@@ -571,10 +561,10 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_no_api_key_returns_empty(): void
 	{
 		$this->cache->method('get')->willReturn(false);
-		$this->api->method('get_game_from_db')->willReturn($this->stub_game(''));
-		$this->api->expects($this->never())->method('create_battlenet');
+		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game(''));
+		$this->equipment_parser_mock->expects($this->never())->method('create_battlenet');
 
-		$result = $this->invoke_protected('resolve_item_icon_url', array(50468, 'eu'));
+		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('', $result);
 	}
@@ -596,9 +586,9 @@ class wow_api_sync_one_test extends TestCase
 			'response_headers' => array('http_code' => 200),
 		);
 		$this->cache->method('get')->willReturn(false);
-		$this->api->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->api->method('get_ext_path')->willReturn('/ext/path/');
-		$this->api->method('create_battlenet')->willReturn($this->static_data_facade);
+		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
+		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
+		$this->equipment_parser_mock->method('create_battlenet')->willReturn($this->static_data_facade);
 		$this->static_data->scripted_response = array(
 			'response' => array('assets' => array(
 				array('key' => 'icon', 'value' => 'https://render.worldofwarcraft.com/icons/56/999.jpg'),
@@ -612,8 +602,9 @@ class wow_api_sync_one_test extends TestCase
 			return true;
 		});
 
+		$service_with_mock = new character_sync_service($this->db, 'phpbb_players', new \phpbb\filesystem\filesystem(), $this->equipment_parser_mock);
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu');
-		$result = $this->invoke_protected('sync_one_equipment', array($player, $this->battlenet, 'bb_player_equipment', 'bb_player_item_stat'));
+		$result = $service_with_mock->sync_one_equipment($player, $this->battlenet, 'bb_player_equipment', 'bb_player_item_stat');
 
 		$this->assertTrue($result['success']);
 		$this->assertStringContainsString('https://render.worldofwarcraft.com/icons/56/999.jpg', implode("\n", $captured_sql));
@@ -636,7 +627,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->callback(function ($sql) use (&$captured_sql) { $captured_sql = $sql; return true; }));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_portrait', array($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/'));
+		$result = $this->service->sync_one_portrait($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/');
 
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 		$this->assertStringContainsString("player_portrait_url = 'http://example.invalid/a.jpg'", $captured_sql);
@@ -650,7 +641,7 @@ class wow_api_sync_one_test extends TestCase
 		);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_portrait', array($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/'));
+		$result = $this->service->sync_one_portrait($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/');
 
 		$this->assertSame(array('success' => false, 'error_code' => 'no_avatar', 'stop_batch' => false), $result);
 	}
@@ -669,7 +660,7 @@ class wow_api_sync_one_test extends TestCase
 			->with($this->callback(function ($sql) use (&$captured_sql) { $captured_sql = $sql; return true; }));
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_portrait', array($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/'));
+		$result = $this->service->sync_one_portrait($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/');
 
 		$this->assertSame(array('success' => false, 'error_code' => 404, 'stop_batch' => false), $result);
 		$this->assertStringContainsString("player_portrait_url = 'N/A'", $captured_sql);
@@ -684,7 +675,7 @@ class wow_api_sync_one_test extends TestCase
 		$this->db->expects($this->never())->method('sql_query');
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
-		$result = $this->invoke_protected('sync_one_portrait', array($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/', false));
+		$result = $this->service->sync_one_portrait($player, $this->battlenet, '/tmp/portraits/', 'files/bbguildwow/portraits/', 'files', '/tmp/', false);
 
 		$this->assertSame(array('success' => false, 'error_code' => 404, 'stop_batch' => false), $result);
 	}
