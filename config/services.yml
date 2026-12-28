@@ -396,6 +396,17 @@ services:
         tags:
             - { name: bbguild.player_detail_tab }
 
+    avathar.bbguildwow.player_detail_tab.reputation:
+        class: avathar\bbguildwow\portal\player_detail_tabs\reputation_tab
+        arguments:
+            - '@avathar.bbguildwow.api'
+            - '@dbal.conn'
+            - '@template'
+            - '%avathar.bbguild.tables.bb_players%'
+            - '%avathar.bbguild.tables.bb_guild%'
+        tags:
+            - { name: bbguild.player_detail_tab }
+
     avathar.bbguildwow.player_detail_tab.achievements:
         class: avathar\bbguildwow\portal\player_detail_tabs\achievements_tab
         arguments:

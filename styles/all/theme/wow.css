@@ -966,3 +966,81 @@ h3.category {
     text-align: center;
 }
 
+/* --- Reputation tab (#69) --- */
+
+.rep-category {
+    margin-bottom: 16px;
+}
+
+.rep-category-header {
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #e0d0a0;
+    letter-spacing: 0.5px;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.rep-row {
+    display: flex;
+    align-items: center;
+    padding: 3px 0;
+    gap: 10px;
+}
+
+.rep-faction-name {
+    flex: 0 0 200px;
+    font-size: 12px;
+    color: #ccc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rep-bar-container {
+    flex: 1;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+}
+
+.rep-bar {
+    height: 100%;
+    border-radius: 3px;
+    min-width: 0;
+    transition: width 0.3s ease;
+}
+
+.rep-bar-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #fff;
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+.rep-standing {
+    flex: 0 0 100px;
+    font-size: 12px;
+    text-align: right;
+    color: #aaa;
+}
+
+.rep-standing-exalted {
+    color: #1dbab4;
+}
+
+.rep-standing-renown {
+    color: #00bfff;
+}
+

@@ -94,7 +94,7 @@ abstract class battlenet_resource
 	protected $methods_allowed;
 
 	/** @var int */
-	private $cacheTtl;
+	protected $cacheTtl;
 
 	/** @var \phpbb\cache\service */
 	public $cache;

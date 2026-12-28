@@ -1,0 +1,26 @@
+<div class="player-detail-body">
+	<fieldset>
+		<legend>{{ lang('WOW_REPUTATION') }}</legend>
+
+		{% if S_WOW_REP_NO_DATA %}
+		<p>{{ lang('WOW_REPUTATION_NO_DATA') }}</p>
+		{% else %}
+		{% for category in loops.rep_category %}
+		<div class="rep-category">
+			<h3 class="rep-category-header">{{ category.NAME }}</h3>
+			{% for rep in category.rep %}
+			<div class="rep-row">
+				<div class="rep-faction-name">{{ rep.FACTION_NAME }}</div>
+				<div class="rep-bar-container">
+					<div class="rep-bar" style="width: {{ rep.PERCENT }}%; background-color: {{ rep.COLOR }};">
+						{% if rep.MAX > 0 %}<span class="rep-bar-text">{{ rep.VALUE }} / {{ rep.MAX }}</span>{% endif %}
+					</div>
+				</div>
+				<div class="rep-standing{% if rep.STANDING_NAME == 'Exalted' %} rep-standing-exalted{% endif %}{% if rep.S_IS_RENOWN %} rep-standing-renown{% endif %}">{{ rep.STANDING_NAME }}</div>
+			</div>
+			{% endfor %}
+		</div>
+		{% endfor %}
+		{% endif %}
+	</fieldset>
+</div>

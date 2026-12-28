@@ -140,6 +140,9 @@ $lang = array_merge(
 	'WOW_ACHIEVEMENTS_UNCATEGORIZED' => 'Uncategorized',
 	'WOW_ACHIEVEMENTS_GLOBAL'  => 'Global',
 
+	'WOW_REPUTATION'           => 'Reputation',
+	'WOW_REPUTATION_NO_DATA'   => 'No reputation data available.',
+
 	// is_enableable() error messages
 	'BBGUILDWOW_PHP_VERSION_FAIL'		=> 'This extension requires PHP %1$s or higher. You are running PHP %2$s.',
 	'BBGUILDWOW_PHPBB_VERSION_FAIL'		=> 'This extension requires phpBB %1$s or higher. You are running phpBB %2$s.',

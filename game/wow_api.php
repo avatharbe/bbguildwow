@@ -530,6 +530,70 @@ class wow_api implements game_api_interface
 	 * @return array|false      PvP data, or false on failure
 	 */
 	/**
+	 * @return array|false Reputations array, or false on failure
+	 */
+	public function fetch_reputations(string $name, string $realm, string $region, string $edition = 'retail')
+	{
+		if (!$this->credentials || !$this->credentials->is_configured())
+		{
+			return false;
+		}
+
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
+		$data = $api->character->getCharacterReputations(self::to_slug($realm), $name);
+		unset($api);
+
+		if (isset($data['response']['reputations']))
+		{
+			return $data['response']['reputations'];
+		}
+
+		return false;
+	}
+
+	/**
+	 * Fetch reputation faction categories (root factions with children).
+	 *
+	 * @return array faction_id => category_name
+	 */
+	public function fetch_reputation_categories(string $region): array
+	{
+		if (!$this->credentials || !$this->credentials->is_configured())
+		{
+			return array();
+		}
+
+		$api = $this->credentials->create_battlenet('realm', $region, 604800);
+
+		$index = $api->Realm->fetchGameData('data/wow/reputation-faction/index', 'static');
+		if (!isset($index['root_factions']))
+		{
+			unset($api);
+			return array();
+		}
+
+		$map = array();
+		foreach ($index['root_factions'] as $root)
+		{
+			$root_id = (int) $root['id'];
+			$root_name = $root['name'];
+
+			$detail = $api->Realm->fetchGameData('data/wow/reputation-faction/' . $root_id, 'static');
+			if (isset($detail['factions']))
+			{
+				foreach ($detail['factions'] as $child)
+				{
+					$map[(int) $child['id']] = $root_name;
+				}
+			}
+			$map[$root_id] = $root_name;
+		}
+
+		unset($api);
+		return $map;
+	}
+
+	/**
 	 * @return array{id: int, name: string}
 	 */
 	public function fetch_current_pvp_season(string $region): array

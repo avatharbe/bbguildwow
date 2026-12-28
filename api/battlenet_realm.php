@@ -43,29 +43,57 @@ class battlenet_realm extends battlenet_resource
 	 */
 	public function getCurrentPvPSeason(): array
 	{
-		$url = $this->api_url[$this->region] ?? '';
-		if (!$url)
-		{
-			return array('id' => 0, 'name' => '');
-		}
-
-		$index_url = $url . 'data/wow/pvp-season/index?namespace=' . $this->get_namespace() . '&locale=' . $this->locale;
-		$data = $this->_authenticatedRequest($index_url);
-		$season_id = (int) ($data['response']['current_season']['id'] ?? 0);
+		$index = $this->fetchGameData('data/wow/pvp-season/index');
+		$season_id = (int) ($index['current_season']['id'] ?? 0);
 		if (!$season_id)
 		{
 			return array('id' => 0, 'name' => '');
 		}
 
-		$detail_url = $url . 'data/wow/pvp-season/' . $season_id . '?namespace=' . $this->get_namespace() . '&locale=' . $this->locale;
-		$detail = $this->_authenticatedRequest($detail_url);
-		$raw_name = $detail['response']['season_name'] ?? '';
+		$detail = $this->fetchGameData('data/wow/pvp-season/' . $season_id);
+		$raw_name = $detail['season_name'] ?? '';
 		if (preg_match('/\((.+)\)/', $raw_name, $m))
 		{
 			$raw_name = $m[1];
 		}
 
 		return array('id' => $season_id, 'name' => $raw_name);
+	}
+
+	/**
+	 * Fetch any Game Data API endpoint using the realm resource's auth.
+	 *
+	 * @param string $path           API path (e.g. "data/wow/reputation-faction/index")
+	 * @param string $namespace_type Namespace type: "dynamic" (default) or "static"
+	 * @return array|false           Response data, or false on failure
+	 */
+	public function fetchGameData(string $path, string $namespace_type = 'dynamic')
+	{
+		$url = $this->api_url[$this->region] ?? '';
+		if (!$url)
+		{
+			return false;
+		}
+		$ns = $namespace_type . '-' . $this->region;
+		$url .= $path . '?namespace=' . $ns . '&locale=' . $this->locale;
+
+		$cachesignature = 'bbguildwow_api_' . base64_encode($url);
+		if ($cached = $this->_getCachedResult($cachesignature))
+		{
+			if (isset($cached['response']) && !isset($cached['response']['code']))
+			{
+				return $cached['response'];
+			}
+		}
+
+		$data = $this->_authenticatedRequest($url);
+		if ($data !== false && isset($data['response']) && !isset($data['response']['code']))
+		{
+			$this->cache->put($cachesignature, $data, $this->cacheTtl);
+			return $data['response'];
+		}
+
+		return false;
 	}
 
 	/**

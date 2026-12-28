@@ -162,6 +162,18 @@ class battlenet_character extends battlenet_resource
 	}
 
 	/**
+	 * Fetch character reputations.
+	 *
+	 * @param string $realm_slug     Lowercase hyphenated realm slug
+	 * @param string $character_name Lowercase character name
+	 * @return array
+	 */
+	public function getCharacterReputations(string $realm_slug, string $character_name): array
+	{
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/reputations', array());
+	}
+
+	/**
 	 * Build the path segment for a character API call.
 	 *
 	 * Forever edition characters have no realm — the API path is just
