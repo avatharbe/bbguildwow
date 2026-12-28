@@ -285,6 +285,7 @@ class character_stats_controller
 					$season_played = $season_won + $season_lost;
 					$brackets[$bracket_id] = array(
 						'rating'        => (int) $raw['rating'],
+						'tier_id'       => (int) ($raw['tier']['id'] ?? 0),
 						'season_won'    => $season_won,
 						'season_lost'   => $season_lost,
 						'season_played' => $season_played,

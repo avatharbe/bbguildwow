@@ -851,11 +851,24 @@ h3.category {
     text-align: center;
 }
 
+.pvp-tier-icon {
+    width: 48px;
+    height: 48px;
+    display: block;
+    margin: 0 auto 6px;
+}
+
 .pvp-bracket-header {
     font-size: 14px;
     font-weight: 600;
     color: #e0d0a0;
     margin-bottom: 2px;
+}
+
+.pvp-bracket-tier {
+    font-size: 11px;
+    color: #f8b700;
+    margin-bottom: 4px;
 }
 
 .pvp-bracket-type {

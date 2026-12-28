@@ -35,6 +35,33 @@ class pvp_tab implements player_detail_tab_interface
 
 	private const BRACKETS = array('2v2', '3v3', 'rbg', 'shuffle', 'blitz');
 
+	private const PVP_TIERS = array(
+		1 => 'Unranked', 2 => 'Combatant I', 3 => 'Challenger I', 4 => 'Rival I', 5 => 'Duelist', 6 => 'Elite',
+		8 => 'Unranked', 9 => 'Combatant I', 11 => 'Challenger I', 12 => 'Rival I', 13 => 'Duelist', 14 => 'Elite',
+		16 => 'Unranked', 17 => 'Combatant I', 18 => 'Challenger I', 19 => 'Rival I', 20 => 'Duelist', 21 => 'Elite',
+		206 => 'Combatant II', 207 => 'Challenger II', 208 => 'Rival II',
+		209 => 'Combatant II', 210 => 'Challenger II', 211 => 'Rival II',
+		212 => 'Combatant II', 213 => 'Challenger II', 214 => 'Rival II',
+		303 => 'Elite', 304 => 'Duelist', 305 => 'Rival II', 306 => 'Rival I',
+		307 => 'Challenger II', 309 => 'Challenger I', 310 => 'Combatant II',
+		311 => 'Combatant I', 312 => 'Unranked',
+		383 => 'Unranked', 384 => 'Combatant I', 385 => 'Combatant II',
+		386 => 'Challenger I', 387 => 'Challenger II', 388 => 'Elite',
+		389 => 'Duelist', 390 => 'Rival II', 391 => 'Rival I',
+	);
+
+	private const TIER_ICONS = array(
+		'Unranked'       => '2023043',
+		'Combatant I'    => '2023045',
+		'Combatant II'   => '2023045',
+		'Challenger I'   => '2023047',
+		'Challenger II'  => '2023047',
+		'Rival I'        => '2023049',
+		'Rival II'       => '2023049',
+		'Duelist'        => '2023051',
+		'Elite'          => '2023053',
+	);
+
 	public function __construct(
 		wow_api $wow_api,
 		driver_interface $db,
@@ -145,9 +172,11 @@ class pvp_tab implements player_detail_tab_interface
 					$raw = $this->wow_api->fetch_pvp_bracket($row['player_name'], $row['player_realm'], $row['player_region'], $edition, $bracket_id);
 					if ($raw && isset($raw['rating']))
 					{
+						$tier_id = (int) ($raw['tier']['id'] ?? 0);
 						$brackets[] = array(
 							'id'           => $bracket_id,
 							'rating'       => (int) $raw['rating'],
+							'tier_id'      => $tier_id,
 							'season_won'   => (int) ($raw['season_match_statistics']['won'] ?? 0),
 							'season_lost'  => (int) ($raw['season_match_statistics']['lost'] ?? 0),
 							'weekly_won'   => (int) ($raw['weekly_match_statistics']['won'] ?? 0),
@@ -161,16 +190,26 @@ class pvp_tab implements player_detail_tab_interface
 			}
 		}
 
+		$region = !empty($row['player_region']) ? $row['player_region'] : 'eu';
+
 		foreach ($brackets as $b)
 		{
 			$season_played = $b['season_won'] + $b['season_lost'];
 			$winrate = ($season_played > 0) ? round(($b['season_won'] / $season_played) * 100) : 0;
+
+			$tier_name = self::PVP_TIERS[$b['tier_id']] ?? '';
+			$tier_icon_id = self::TIER_ICONS[$tier_name] ?? '';
+			$tier_icon_url = $tier_icon_id
+				? 'https://render.worldofwarcraft.com/' . $region . '/icons/56/' . $tier_icon_id . '.jpg'
+				: '';
 
 			$this->template->assign_block_vars('pvp_bracket', array(
 				'BRACKET_ID'    => $b['id'],
 				'BRACKET_LABEL' => $bracket_labels[$b['id']] ?? strtoupper($b['id']),
 				'BRACKET_TYPE'  => $bracket_types[$b['id']] ?? '',
 				'RATING'        => $b['rating'],
+				'TIER_NAME'     => $tier_name,
+				'TIER_ICON'     => $tier_icon_url,
 				'SEASON_WON'    => $b['season_won'],
 				'SEASON_LOST'   => $b['season_lost'],
 				'SEASON_PLAYED' => $season_played,

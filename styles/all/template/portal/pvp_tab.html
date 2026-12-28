@@ -21,8 +21,14 @@
 		<div class="pvp-brackets">
 			{% for bracket in loops.pvp_bracket %}
 			<div class="pvp-bracket-card">
+				{% if bracket.TIER_ICON %}
+				<img class="pvp-tier-icon" src="{{ bracket.TIER_ICON }}" alt="{{ bracket.TIER_NAME }}" title="{{ bracket.TIER_NAME }}">
+				{% endif %}
 				<div class="pvp-bracket-header">{{ bracket.BRACKET_LABEL }}</div>
 				<div class="pvp-bracket-type">{{ bracket.BRACKET_TYPE }}</div>
+				{% if bracket.TIER_NAME and bracket.TIER_NAME != 'Unranked' %}
+				<div class="pvp-bracket-tier">{{ bracket.TIER_NAME }}</div>
+				{% endif %}
 				<div class="pvp-bracket-rating">{{ bracket.RATING }}</div>
 				<div class="pvp-bracket-record">
 					<span class="pvp-wins">{{ bracket.SEASON_WON }}W</span>
