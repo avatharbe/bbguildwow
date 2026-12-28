@@ -77,7 +77,7 @@ class talents_tab_test extends TestCase
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$db->method('sql_query')->willReturn('RESULT');
 		$db->method('sql_fetchrow')->willReturn(array(
-			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'game_edition' => 'retail',
+			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'guild_game_id' => 'wow',
 		));
 
 		$wow_api = $this->getMockBuilder(wow_api::class)->disableOriginalConstructor()->getMock();
@@ -117,7 +117,7 @@ class talents_tab_test extends TestCase
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$db->method('sql_query')->willReturn('RESULT');
 		$db->method('sql_fetchrow')->willReturn(array(
-			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'game_edition' => 'retail',
+			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'guild_game_id' => 'wow',
 		));
 
 		$wow_api = $this->getMockBuilder(wow_api::class)->disableOriginalConstructor()->getMock();
@@ -153,7 +153,7 @@ class talents_tab_test extends TestCase
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
 		$db->method('sql_query')->willReturn('RESULT');
 		$db->method('sql_fetchrow')->willReturn(array(
-			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'game_edition' => 'retail',
+			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'guild_game_id' => 'wow',
 		));
 
 		$wow_api = $this->getMockBuilder(wow_api::class)->disableOriginalConstructor()->getMock();
@@ -168,6 +168,26 @@ class talents_tab_test extends TestCase
 		$this->assertFalse($recorder->vars['WOW_TALENTS_HAS_DATA']);
 	}
 
+	public function test_render_passes_edition_from_guild_game_id(): void
+	{
+		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$db->method('sql_query')->willReturn('RESULT');
+		$db->method('sql_fetchrow')->willReturn(array(
+			'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'guild_game_id' => 'wow_forever',
+		));
+
+		$wow_api = $this->getMockBuilder(wow_api::class)->disableOriginalConstructor()->getMock();
+		$wow_api->expects($this->once())->method('fetch_character_talents')
+			->with('Sajaki', 'argent-dawn', 'eu', 'forever')
+			->willReturn(false);
+
+		[$template, $recorder] = $this->make_recording_template();
+		$tab = new talents_tab($wow_api, $db, $template, 'bb_players', 'bb_guild');
+		$tab->render(42);
+
+		$this->assertFalse($recorder->vars['WOW_TALENTS_HAS_DATA']);
+	}
+
 	public function test_is_available_only_for_wow(): void
 	{
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
@@ -176,6 +196,8 @@ class talents_tab_test extends TestCase
 		$tab = new talents_tab($wow_api, $db, $template, 'bb_players', 'bb_guild');
 
 		$this->assertTrue($tab->is_available(1, 'wow'));
+		$this->assertTrue($tab->is_available(1, 'wow_forever'));
+		$this->assertTrue($tab->is_available(1, 'wow_classic_era'));
 		$this->assertFalse($tab->is_available(1, 'gw2'));
 	}
 }

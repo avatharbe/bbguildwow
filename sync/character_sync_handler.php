@@ -15,6 +15,7 @@ namespace avathar\bbguildwow\sync;
 use avathar\bbguild\model\games\character_sync_interface;
 use avathar\bbguild\model\player\main_character_resolver;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\wow_provider;
 
 /**
  * Class character_sync_handler
@@ -117,7 +118,7 @@ class character_sync_handler implements character_sync_interface
 		$player_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$player_row || ($player_row['game_id'] ?? '') !== $this->get_game_id())
+		if (!$player_row || !wow_provider::is_wow_game($player_row['game_id'] ?? ''))
 		{
 			return;
 		}

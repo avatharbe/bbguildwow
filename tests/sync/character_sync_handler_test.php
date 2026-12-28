@@ -353,4 +353,35 @@ class character_sync_handler_test extends TestCase
 		$handler->apply_avatar(9, 5);
 		$this->assertCount(0, $this->update_calls);
 	}
+
+	public function test_edition_game_id_sets_avatar(): void
+	{
+		$handler = $this->get_handler();
+		$this->wow_api->method('sync_character')->willReturn(true);
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'wow_forever', 'player_render_url' => 'https://r.example/forever.jpg', 'player_portrait_url' => ''),
+			array('user_avatar' => '', 'user_avatar_type' => '')
+		);
+		$this->imagesize->method('getImageSize')->willReturn(array('width' => 200, 'height' => 200));
+
+		$handler->sync_character($this->player_row(array('phpbb_user_id' => 5)));
+
+		$this->assertCount(1, $this->update_calls);
+		$this->assertSame('https://r.example/forever.jpg', $this->update_calls[0]['data']['user_avatar']);
+	}
+
+	public function test_apply_avatar_accepts_edition_game_id(): void
+	{
+		$handler = $this->get_handler();
+		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
+			array('game_id' => 'wow_classic_era', 'player_render_url' => '', 'player_portrait_url' => 'https://p.example/classic.jpg'),
+			array('user_avatar' => '', 'user_avatar_type' => character_sync_handler::AVATAR_DRIVER_NAME)
+		);
+		$this->imagesize->method('getImageSize')->willReturn(array('width' => 10, 'height' => 20));
+
+		$handler->apply_avatar(9, 5);
+
+		$this->assertCount(1, $this->update_calls);
+		$this->assertSame('https://p.example/classic.jpg', $this->update_calls[0]['data']['user_avatar']);
+	}
 }

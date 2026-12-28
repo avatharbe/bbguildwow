@@ -162,6 +162,8 @@ class achievements_tab_test extends TestCase
 		$tab = new achievements_tab($model, $template, $this->make_language());
 
 		$this->assertTrue($tab->is_available(1, 'wow'));
+		$this->assertTrue($tab->is_available(1, 'wow_forever'));
+		$this->assertTrue($tab->is_available(1, 'wow_classic_era'));
 		$this->assertFalse($tab->is_available(1, 'gw2'));
 	}
 }

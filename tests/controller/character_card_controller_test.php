@@ -111,6 +111,12 @@ class character_card_controller_test extends TestCase
 		$this->assertSame(404, $this->make($this->player(['game_id' => 'aion']))->card(7)->getStatusCode());
 	}
 
+	public function test_edition_game_id_returns_200(): void
+	{
+		$r = $this->make($this->player(['game_id' => 'wow_forever']))->card(7);
+		$this->assertSame(200, $r->getStatusCode());
+	}
+
 	public function test_card_contains_name_level_and_links(): void
 	{
 		$c = $this->make($this->player());

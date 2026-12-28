@@ -79,7 +79,7 @@ class sync_guild_test extends TestCase
 			'realm'        => 'Area 52',
 			'region'       => '',
 			'min_armory'   => 0,
-			'game_edition' => '',
+			'game_id'      => 'wow',
 		), $overrides);
 	}
 
@@ -332,7 +332,7 @@ class sync_guild_test extends TestCase
 	 * expectation), independent of the shared get_task() defaults — used
 	 * by the two isolation tests below.
 	 */
-	private function get_task_with_activity_behavior(callable $activity_behavior)
+	private function get_task_with_activity_behavior(callable $activity_behavior, array $guild_row = null)
 	{
 		$defaults = array(
 			'bbguild_wow_sync_enabled'     => 0,
@@ -347,7 +347,7 @@ class sync_guild_test extends TestCase
 		$this->db->method('sql_build_array')->willReturn("'dummy'");
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
 			$this->make_game_row(),
-			$this->make_guild_row(),
+			$guild_row ?? $this->make_guild_row(),
 			false
 		);
 
@@ -370,6 +370,19 @@ class sync_guild_test extends TestCase
 			'phpbb_bb_guild',
 			'phpbb_bb_games'
 		);
+	}
+
+	public function test_run_uses_edition_from_guild_game_id()
+	{
+		$guild = $this->make_guild_row(array('name' => 'Forever Guild', 'realm' => 'Mankrik', 'game_id' => 'wow_forever'));
+		$task = $this->get_task_with_activity_behavior(function ($wow_api) {
+			$wow_api->expects($this->once())
+				->method('fetch_guild_activity')
+				->with('Forever Guild', 'Mankrik', 'us', 'forever')
+				->willReturn(array('activities' => array()));
+		}, $guild);
+
+		$task->run();
 	}
 
 	public function test_run_logs_error_and_continues_when_activity_fetch_fails()

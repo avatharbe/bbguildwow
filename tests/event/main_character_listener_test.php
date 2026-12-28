@@ -90,6 +90,16 @@ class main_character_listener_test extends TestCase
 		$this->assertSame([], $this->queries);
 	}
 
+	public function test_edition_game_id_is_accepted(): void
+	{
+		$listener = $this->make_listener();
+		$event = $this->make_event(['game_id' => 'wow_forever']);
+
+		$listener->on_display($event);
+
+		$this->assertArrayHasKey('BBGUILD_CHAR_CLASS_COLOUR', $event['tpl_ary']);
+	}
+
 	public function test_class_colour_for_monk(): void
 	{
 		$listener = $this->make_listener();

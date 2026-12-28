@@ -116,4 +116,76 @@ class wow_provider_test extends TestCase
 		$this->assertArrayHasKey('MAIL', $armor);
 		$this->assertArrayHasKey('PLATE', $armor);
 	}
+
+	public function test_edition_provider_returns_edition_game_id(): void
+	{
+		$provider = new wow_provider(
+			$this->installer, $this->api,
+			$this->createMock(\phpbb\extension\manager::class),
+			'forever'
+		);
+		$this->assertSame('wow_forever', $provider->get_game_id());
+	}
+
+	/**
+	 * @dataProvider edition_from_game_id_data
+	 */
+	public function test_edition_from_game_id(string $game_id, string $expected): void
+	{
+		$this->assertSame($expected, wow_provider::edition_from_game_id($game_id));
+	}
+
+	public function edition_from_game_id_data(): array
+	{
+		return [
+			['wow', 'retail'],
+			['wow_forever', 'forever'],
+			['wow_classic_era', 'classic_era'],
+			['wow_classic_prog', 'classic_prog'],
+			['wow_classic_ann', 'classic_ann'],
+		];
+	}
+
+	/**
+	 * @dataProvider is_wow_game_data
+	 */
+	public function test_is_wow_game(string $game_id, bool $expected): void
+	{
+		$this->assertSame($expected, wow_provider::is_wow_game($game_id));
+	}
+
+	public function is_wow_game_data(): array
+	{
+		return [
+			['wow', true],
+			['wow_forever', true],
+			['wow_classic_era', true],
+			['gw2', false],
+			['aion', false],
+			['', false],
+		];
+	}
+
+	/**
+	 * @dataProvider game_id_for_edition_data
+	 */
+	public function test_game_id_for_edition(string $edition, string $expected): void
+	{
+		$this->assertSame($expected, wow_provider::game_id_for_edition($edition));
+	}
+
+	public function game_id_for_edition_data(): array
+	{
+		return [
+			['retail', 'wow'],
+			['forever', 'wow_forever'],
+			['classic_era', 'wow_classic_era'],
+		];
+	}
+
+	public function test_wow_game_id_sql(): void
+	{
+		$this->assertSame("(game_id = 'wow' OR game_id LIKE 'wow\\_%')", wow_provider::wow_game_id_sql());
+		$this->assertSame("(p.game_id = 'wow' OR p.game_id LIKE 'wow\\_%')", wow_provider::wow_game_id_sql('p.game_id'));
+	}
 }
