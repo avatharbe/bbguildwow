@@ -37,7 +37,7 @@ achievements, and the guild activity feed.
 | bbGuild core plugin contract | Must implement `game_provider_interface`, optionally `game_api_interface`, `character_sync_interface`, etc. |
 | Battle.net API (OAuth 2.0) | Rate-limited, requires client credentials; API shape varies by endpoint generation |
 | phpBB avatar driver system | Character portrait integration must follow phpBB's `avatar_driver` interface |
-| One `wow_api` instance shared across 5 editions | API credentials are stored on the retail game record (`game_id = 'wow'`); all editions share that single key pair |
+| One `wow_api` instance shared across 5 editions | API credentials are stored in phpBB config (edition-independent); all editions share that single key pair |
 | ACP sync runs in a single PHP request | Batch sync of 60+ characters must manage memory explicitly |
 
 ## 3. Context and Scope
@@ -49,8 +49,8 @@ five `wow_provider` instances — one per WoW edition — with
 `bbguild.game_provider`. Each provider reports a distinct `game_id` (e.g.
 `wow`, `wow_forever`, `wow_classic_era`), so core's registry treats them
 as independent games while they share a single `wow_api` adapter and a
-single set of Battle.net API credentials (stored on the retail game record,
-`game_id = 'wow'`).
+single set of Battle.net API credentials (stored in phpBB config keys,
+edition-independent).
 
 ```
 ┌──────────────────────────────────────────┐
@@ -91,7 +91,7 @@ single set of Battle.net API credentials (stored on the retail game record,
 |----------|----------|
 | API integration | Dedicated `api/` SDK wrapping Battle.net's Game Data API (OAuth 2.0, per-resource classes) |
 | Sync orchestration | `wow_api` as slim delegation adapter; heavy lifting in focused service classes (#67) |
-| Edition support | 5 providers sharing one API adapter — edition-specific class/race data via installers, shared API credentials |
+| Edition support | 5 providers sharing one API adapter — edition-specific class/race data via installers, shared API credentials via `api_credentials` service |
 | Achievement browsing | 3-level drill-down (category → achievement list → detail) with AJAX endpoints |
 | Character display | Hover card (AJAX), main character block (event listener), forum avatar (phpBB driver) |
 
@@ -106,6 +106,7 @@ ext/avathar/bbguildwow/
 │   ├── routing.yml                  # 15 routes
 │   └── tables.yml                   # Table name parameters
 ├── game/                            # Core game logic
+│   ├── api_credentials.php          # Centralised Battle.net credential access (phpBB config)
 │   ├── wow_provider.php             # game_provider_interface + specialization_provider_interface
 │   ├── wow_installer.php            # Extends abstract_game_install (edition-aware)
 │   ├── wow_api.php                  # game_api_interface adapter (~600 LOC)
@@ -300,7 +301,7 @@ link hash.
 
 | Category | Module | Purpose |
 |----------|--------|---------|
-| Game settings | `battlenet_module` | Battle.net API credentials, sync toggle |
+| Game settings | `battlenet_module` | Battle.net API credentials (stored in `phpbb_config`), sync toggle |
 | Guild and Player management | `achievement_module` | Achievement admin |
 
 ### Database tables
@@ -401,9 +402,16 @@ owns its own dependencies and is independently testable.
 
 **Edition-as-game.** Each WoW edition is registered as its own `game_id`
 with its own provider and installer, but they share a single `wow_api`
-instance and a single set of Battle.net API credentials stored on the
-retail game record (`game_id = 'wow'`). This lets edition-specific providers supply different
-class/race/level data while reusing the common API layer.
+instance and a single set of Battle.net API credentials stored in phpBB
+config keys (`bbguildwow_api_client_id`, `bbguildwow_api_client_secret`,
+`bbguildwow_api_locale`, `bbguildwow_api_region`) via the `api_credentials`
+service (#68). This lets edition-specific providers supply different
+class/race/level data while reusing the common API layer — and means a
+board running only non-retail editions (Forever, Classic Era, etc.) can
+sync without needing a retail game record. Credentials are stored as plain
+text, consistent with phpBB's own approach (e.g. SMTP credentials);
+application-level encryption would require a symmetric key on the same
+server, adding complexity for marginal gain in this threat model.
 
 **Activity feed dedup via structural hash (#10).** Guild activity sync
 deduplicates entries using a structural hash of the raw activity entry (type
@@ -423,10 +431,6 @@ each other (e.g. `roster_sync` depends on `wow_api` for API calls, while
   fetch and cache static data from the Battle.net Playable Data API but
   nothing in the extension calls them. Likely built for a planned dynamic
   class/race resolution feature that never materialized.
-- **`global $phpbb_container` in fetch methods** — `wow_api`'s `fetch_*`
-  methods and static-data lookups reach for the global container to load API
-  credentials, rather than receiving them through DI. This makes those
-  methods harder to test and couples them to the container's runtime state.
 - **Achievement model complexity** — `achievement.php::syncCategories()`
   (CC 52) and `setAchievements()` (CC 45) are the highest-complexity methods
   in the extension; reasonable extraction candidates if revisited.
