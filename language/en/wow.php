@@ -120,6 +120,7 @@ $lang = array_merge(
 	'WOW_PVP_WIN_RATE'         => 'Win Rate',
 	'WOW_PVP_WEEKLY'           => 'This Week',
 	'WOW_PVP_RATING'           => 'Rating',
+	'WOW_PVP_SEASON'           => 'Season',
 	'WOW_PVP_SEASON_RECORD'    => 'Season Record',
 	'WOW_PVP_HONORABLE_KILLS'  => 'Honorable Kills',
 	'WOW_PVP_LIFETIME_HISTORY' => 'Lifetime Rated Match History',

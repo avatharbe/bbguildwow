@@ -166,12 +166,17 @@ class pvp_tab implements player_detail_tab_interface
 				$honor_level = 0;
 			}
 
+			$season_data = $this->wow_api->fetch_current_pvp_season($row['player_region'] ?: 'eu');
+			$current_season = $season_data['id'];
+			$current_season_name = $season_data['name'];
+
 			foreach (self::BRACKETS as $bracket_id)
 			{
 				$bracket_data = array(
 					'id'           => $bracket_id,
 					'rating'       => 0,
 					'tier_id'      => 0,
+					'season_id'    => 0,
 					'season_won'   => 0,
 					'season_lost'  => 0,
 					'weekly_won'   => 0,
@@ -185,6 +190,7 @@ class pvp_tab implements player_detail_tab_interface
 					{
 						$bracket_data['rating']      = (int) $raw['rating'];
 						$bracket_data['tier_id']     = (int) ($raw['tier']['id'] ?? 0);
+						$bracket_data['season_id']   = (int) ($raw['season']['id'] ?? 0);
 						$bracket_data['season_won']  = (int) ($raw['season_match_statistics']['won'] ?? 0);
 						$bracket_data['season_lost'] = (int) ($raw['season_match_statistics']['lost'] ?? 0);
 						$bracket_data['weekly_won']  = (int) ($raw['weekly_match_statistics']['won'] ?? 0);
@@ -213,6 +219,7 @@ class pvp_tab implements player_detail_tab_interface
 				: '';
 
 			$has_rating = ($b['rating'] > 0 || $season_played > 0);
+			$is_current_season = ($b['season_id'] === 0 || $b['season_id'] === $current_season);
 
 			if (!$tier_icon_url)
 			{
@@ -230,6 +237,8 @@ class pvp_tab implements player_detail_tab_interface
 				'TIER_NAME'     => $tier_name,
 				'TIER_ICON'     => $tier_icon_url,
 				'S_HAS_RATING'  => $has_rating,
+				'S_CURRENT_SEASON' => $is_current_season,
+				'SEASON_ID'     => $b['season_id'],
 				'SEASON_WON'    => $b['season_won'],
 				'SEASON_LOST'   => $b['season_lost'],
 				'SEASON_PLAYED' => $season_played,
@@ -252,6 +261,8 @@ class pvp_tab implements player_detail_tab_interface
 		$this->template->assign_vars(array(
 			'WOW_PVP_HONOR_LEVEL'      => $honor_level,
 			'WOW_PVP_HONORABLE_KILLS'  => $honorable_kills,
+			'WOW_PVP_CURRENT_SEASON'   => $current_season ?? 0,
+			'WOW_PVP_SEASON_NAME'      => $current_season_name ?? '',
 			'S_WOW_PVP_HAS_BRACKETS'   => ($edition === 'retail'),
 			'S_WOW_PVP_HAS_MAP_STATS'  => !empty($map_stats),
 		));

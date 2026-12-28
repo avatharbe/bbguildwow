@@ -529,6 +529,23 @@ class wow_api implements game_api_interface
 	 * @param string $edition   WoW edition
 	 * @return array|false      PvP data, or false on failure
 	 */
+	/**
+	 * @return array{id: int, name: string}
+	 */
+	public function fetch_current_pvp_season(string $region): array
+	{
+		if (!$this->credentials || !$this->credentials->is_configured())
+		{
+			return array('id' => 0, 'name' => '');
+		}
+
+		$api = $this->credentials->create_battlenet('realm', $region, 86400);
+		$season = $api->Realm->getCurrentPvPSeason();
+		unset($api);
+
+		return $season;
+	}
+
 	public function fetch_pvp_summary(string $name, string $realm, string $region, string $edition = 'retail')
 	{
 		if (!$this->credentials || !$this->credentials->is_configured())

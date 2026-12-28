@@ -834,6 +834,14 @@ h3.category {
     color: #f8b700;
 }
 
+.pvp-season-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #a0a0a0;
+    margin-bottom: 8px;
+}
+
 .pvp-brackets {
     display: flex;
     gap: 12px;
@@ -860,6 +868,17 @@ h3.category {
 
 .pvp-bracket-unranked {
     opacity: 0.6;
+}
+
+.pvp-bracket-previous-season {
+    opacity: 0.5;
+    border-style: dashed;
+}
+
+.pvp-bracket-season-note {
+    font-size: 10px;
+    color: #cc8800;
+    margin-bottom: 4px;
 }
 
 .pvp-bracket-header {

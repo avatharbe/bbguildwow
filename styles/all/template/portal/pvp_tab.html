@@ -18,15 +18,21 @@
 		</div>
 
 		{% if S_WOW_PVP_HAS_BRACKETS %}
+		{% if WOW_PVP_CURRENT_SEASON > 0 %}
+		<div class="pvp-season-label">{% if WOW_PVP_SEASON_NAME %}{{ WOW_PVP_SEASON_NAME }}{% else %}{{ lang('WOW_PVP_SEASON') }} {{ WOW_PVP_CURRENT_SEASON }}{% endif %}</div>
+		{% endif %}
 		<div class="pvp-brackets">
 			{% for bracket in loops.pvp_bracket %}
-			<div class="pvp-bracket-card{% if not bracket.S_HAS_RATING %} pvp-bracket-unranked{% endif %}">
+			<div class="pvp-bracket-card{% if not bracket.S_HAS_RATING %} pvp-bracket-unranked{% endif %}{% if bracket.S_HAS_RATING and not bracket.S_CURRENT_SEASON %} pvp-bracket-previous-season{% endif %}">
 				{% if bracket.TIER_ICON %}
 				<img class="pvp-tier-icon" src="{{ bracket.TIER_ICON }}" alt="{{ bracket.TIER_NAME }}" title="{{ bracket.TIER_NAME }}">
 				{% endif %}
 				<div class="pvp-bracket-header">{{ bracket.BRACKET_LABEL }}</div>
 				<div class="pvp-bracket-type">{{ bracket.BRACKET_TYPE }}</div>
 				{% if bracket.S_HAS_RATING %}
+					{% if not bracket.S_CURRENT_SEASON %}
+					<div class="pvp-bracket-season-note">{{ lang('WOW_PVP_SEASON') }} {{ bracket.SEASON_ID }}</div>
+					{% endif %}
 					{% if bracket.TIER_NAME and bracket.TIER_NAME != 'Unranked' %}
 					<div class="pvp-bracket-tier">{{ bracket.TIER_NAME }}</div>
 					{% endif %}

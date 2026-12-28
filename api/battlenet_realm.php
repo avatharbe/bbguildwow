@@ -37,6 +37,38 @@ class battlenet_realm extends battlenet_resource
 	}
 
 	/**
+	 * Get the current PvP season ID and name.
+	 *
+	 * @return array{id: int, name: string} Season data, or id=0 on failure
+	 */
+	public function getCurrentPvPSeason(): array
+	{
+		$url = $this->api_url[$this->region] ?? '';
+		if (!$url)
+		{
+			return array('id' => 0, 'name' => '');
+		}
+
+		$index_url = $url . 'data/wow/pvp-season/index?namespace=' . $this->get_namespace() . '&locale=' . $this->locale;
+		$data = $this->_authenticatedRequest($index_url);
+		$season_id = (int) ($data['response']['current_season']['id'] ?? 0);
+		if (!$season_id)
+		{
+			return array('id' => 0, 'name' => '');
+		}
+
+		$detail_url = $url . 'data/wow/pvp-season/' . $season_id . '?namespace=' . $this->get_namespace() . '&locale=' . $this->locale;
+		$detail = $this->_authenticatedRequest($detail_url);
+		$raw_name = $detail['response']['season_name'] ?? '';
+		if (preg_match('/\((.+)\)/', $raw_name, $m))
+		{
+			$raw_name = $m[1];
+		}
+
+		return array('id' => $season_id, 'name' => $raw_name);
+	}
+
+	/**
 	 * Get status results for specified realm(s).
 	 *
 	 * @param  array $realms
