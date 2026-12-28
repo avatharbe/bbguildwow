@@ -10,6 +10,7 @@ namespace avathar\bbguildwow\tests\game;
 use PHPUnit\Framework\TestCase;
 use avathar\bbguildwow\game\wow_api;
 use avathar\bbguildwow\game\character_sync_service;
+use avathar\bbguildwow\game\api_credentials;
 use avathar\bbguildwow\game\equipment_parser;
 use avathar\bbguildwow\api\battlenet;
 use avathar\bbguildwow\api\battlenet_character;
@@ -91,6 +92,8 @@ class wow_api_sync_one_test extends TestCase
 	/** @var equipment_parser|\PHPUnit\Framework\MockObject\MockObject Mock for icon resolution tests */
 	private $equipment_parser_mock;
 
+	private $credentials_mock;
+
 	protected function setUp(): void
 	{
 		parent::setUp();
@@ -107,13 +110,6 @@ class wow_api_sync_one_test extends TestCase
 		$filesystem = new \phpbb\filesystem\filesystem();
 		$this->equipment_parser = new equipment_parser($this->cache);
 
-		$this->equipment_parser_mock = $this->getMockBuilder(equipment_parser::class)
-			->setConstructorArgs(array($this->cache))
-			->onlyMethods(array('get_game_from_db', 'get_ext_path', 'create_battlenet'))
-			->getMock();
-
-		$this->service = new character_sync_service($this->db, 'phpbb_players', $filesystem, $this->equipment_parser);
-
 		$this->character = new scripted_battlenet_character();
 		$this->static_data = new scripted_battlenet_static_data();
 		$this->battlenet = $this->getMockBuilder(battlenet::class)
@@ -123,6 +119,15 @@ class wow_api_sync_one_test extends TestCase
 
 		$this->static_data_facade = (new \ReflectionClass(battlenet::class))->newInstanceWithoutConstructor();
 		$this->static_data_facade->static_data = $this->static_data;
+
+		$this->credentials_mock = $this->createMock(api_credentials::class);
+		$this->credentials_mock->method('is_configured')->willReturn(true);
+		$this->credentials_mock->method('create_battlenet')->willReturn($this->static_data_facade);
+
+		$this->equipment_parser_mock = new equipment_parser($this->cache);
+		$this->equipment_parser_mock->set_credentials($this->credentials_mock);
+
+		$this->service = new character_sync_service($this->db, 'phpbb_players', $filesystem, $this->equipment_parser);
 	}
 
 	// ── sync_one_specs() ────────────────────────────────────
@@ -462,22 +467,9 @@ class wow_api_sync_one_test extends TestCase
 
 	// ── resolve_item_icon_url() ──────────────────────────────
 
-	/** Minimal game object satisfying what get_game_from_db() normally returns. */
-	private function stub_game(string $apikey = 'apikey')
-	{
-		return new class($apikey) {
-			private $apikey;
-			public function __construct(string $apikey) { $this->apikey = $apikey; }
-			public function getApikey(): string { return $this->apikey; }
-			public function get_apilocale(): string { return 'en_US'; }
-			public function get_privkey(): string { return 'secret'; }
-		};
-	}
-
 	public function test_resolve_item_icon_url_zero_item_id_returns_empty_without_api_call(): void
 	{
 		$this->cache->expects($this->never())->method('get');
-		$this->equipment_parser_mock->expects($this->never())->method('create_battlenet');
 
 		$result = $this->equipment_parser_mock->resolve_item_icon_url(0, 'eu');
 
@@ -488,7 +480,6 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_cache_hit_skips_api_call(): void
 	{
 		$this->cache->method('get')->willReturn('https://render.worldofwarcraft.com/icons/56/cached.jpg');
-		$this->equipment_parser_mock->expects($this->never())->method('create_battlenet');
 
 		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
 
@@ -499,9 +490,6 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_cache_miss_fetches_and_caches(): void
 	{
 		$this->cache->method('get')->willReturn(false);
-		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
-		$this->equipment_parser_mock->method('create_battlenet')->willReturn($this->static_data_facade);
 		$this->static_data->scripted_response = array(
 			'response' => array('assets' => array(
 				array('key' => 'icon', 'value' => 'https://render.worldofwarcraft.com/icons/56/999.jpg'),
@@ -523,9 +511,6 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_missing_icon_asset_returns_empty_and_does_not_cache(): void
 	{
 		$this->cache->method('get')->willReturn(false);
-		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
-		$this->equipment_parser_mock->method('create_battlenet')->willReturn($this->static_data_facade);
 		$this->static_data->scripted_response = array(
 			'response' => array('assets' => array(
 				array('key' => 'other', 'value' => 'https://example.com/nope.jpg'),
@@ -541,18 +526,16 @@ class wow_api_sync_one_test extends TestCase
 
 	public function test_resolve_item_icon_url_facade_without_static_data_returns_empty(): void
 	{
-		// A caller-overridden create_battlenet() (e.g. an integration test
-		// double built only for the 'character' resource type — see
-		// tests/integration/equipment_sync_test.php) can hand back a facade
-		// that never populated ->static_data. Must degrade gracefully, not
-		// fatal on a call to a null property.
 		$this->cache->method('get')->willReturn(false);
-		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
 		$facade_without_static_data = (new \ReflectionClass(battlenet::class))->newInstanceWithoutConstructor();
-		$this->equipment_parser_mock->method('create_battlenet')->willReturn($facade_without_static_data);
+		$creds_no_static = $this->createMock(api_credentials::class);
+		$creds_no_static->method('is_configured')->willReturn(true);
+		$creds_no_static->method('create_battlenet')->willReturn($facade_without_static_data);
 
-		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
+		$parser = new equipment_parser($this->cache);
+		$parser->set_credentials($creds_no_static);
+
+		$result = $parser->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('', $result);
 		$this->assertSame(0, $this->static_data->call_count);
@@ -561,10 +544,13 @@ class wow_api_sync_one_test extends TestCase
 	public function test_resolve_item_icon_url_no_api_key_returns_empty(): void
 	{
 		$this->cache->method('get')->willReturn(false);
-		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game(''));
-		$this->equipment_parser_mock->expects($this->never())->method('create_battlenet');
+		$creds_unconfigured = $this->createMock(api_credentials::class);
+		$creds_unconfigured->method('is_configured')->willReturn(false);
 
-		$result = $this->equipment_parser_mock->resolve_item_icon_url(50468, 'eu');
+		$parser = new equipment_parser($this->cache);
+		$parser->set_credentials($creds_unconfigured);
+
+		$result = $parser->resolve_item_icon_url(50468, 'eu');
 
 		$this->assertSame('', $result);
 	}
@@ -586,9 +572,6 @@ class wow_api_sync_one_test extends TestCase
 			'response_headers' => array('http_code' => 200),
 		);
 		$this->cache->method('get')->willReturn(false);
-		$this->equipment_parser_mock->method('get_game_from_db')->willReturn($this->stub_game());
-		$this->equipment_parser_mock->method('get_ext_path')->willReturn('/ext/path/');
-		$this->equipment_parser_mock->method('create_battlenet')->willReturn($this->static_data_facade);
 		$this->static_data->scripted_response = array(
 			'response' => array('assets' => array(
 				array('key' => 'icon', 'value' => 'https://render.worldofwarcraft.com/icons/56/999.jpg'),

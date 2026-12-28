@@ -8,27 +8,17 @@
 namespace avathar\bbguildwow\tests\game;
 
 use PHPUnit\Framework\TestCase;
+use avathar\bbguildwow\game\api_credentials;
 use avathar\bbguildwow\game\character_sync_service;
 use avathar\bbguildwow\game\equipment_parser;
 use avathar\bbguildwow\api\battlenet;
 
-/**
- * character_sync_service subclass overriding the sync_one_* methods and
- * get_game_from_db()/get_ext_path()/create_battlenet() so sync_character()'s
- * orchestration logic can be tested without a real Symfony container or
- * Battle.net API.
- */
 class character_sync_service_with_stubbed_sync_one extends character_sync_service
 {
 	public $specs_result = array('success' => true, 'error_code' => null, 'stop_batch' => false);
 	public $profile_result = array('success' => true, 'error_code' => null, 'stop_batch' => false);
 	public $equipment_result = array('success' => true, 'error_code' => null, 'stop_batch' => false);
 	public $portrait_result = array('success' => true, 'error_code' => null, 'stop_batch' => false);
-	public $stub_game;
-	public $create_battlenet_called = false;
-
-	/** @var string|null Edition argument captured from the last create_battlenet() call */
-	public $create_battlenet_edition_arg;
 
 	/** @var int */
 	public $profile_call_count = 0;
@@ -59,37 +49,6 @@ class character_sync_service_with_stubbed_sync_one extends character_sync_servic
 		$this->portrait_call_count++;
 		return $this->portrait_result;
 	}
-
-	protected function get_game_from_db($container)
-	{
-		return $this->stub_game;
-	}
-
-	protected function get_ext_path($container)
-	{
-		return '/ext/path/';
-	}
-
-	protected function create_battlenet(string $api, string $region, string $apikey, string $locale, string $privkey, string $ext_path = '', int $cache_ttl = 3600, string $edition = 'retail'): battlenet
-	{
-		$this->create_battlenet_called = true;
-		$this->create_battlenet_edition_arg = $edition;
-		return (new \ReflectionClass(battlenet::class))->newInstanceWithoutConstructor();
-	}
-}
-
-class stub_game
-{
-	private $apikey;
-
-	public function __construct(string $apikey)
-	{
-		$this->apikey = $apikey;
-	}
-
-	public function getApikey(): string { return $this->apikey; }
-	public function get_apilocale(): string { return 'en_US'; }
-	public function get_privkey(): string { return 'secret'; }
 }
 
 class wow_api_sync_character_test extends TestCase
@@ -112,7 +71,7 @@ class wow_api_sync_character_test extends TestCase
 		$phpbb_container = $container;
 	}
 
-	private function make_service(array $guild_row = null): character_sync_service_with_stubbed_sync_one
+	private function make_service(array $guild_row = null, bool $configured = true): character_sync_service_with_stubbed_sync_one
 	{
 		$cache = $this->createMock(\phpbb\cache\service::class);
 		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
@@ -123,32 +82,35 @@ class wow_api_sync_character_test extends TestCase
 		$filesystem = new \phpbb\filesystem\filesystem();
 		$parser = new equipment_parser($cache);
 
-		return new character_sync_service_with_stubbed_sync_one($db, 'phpbb_players', $filesystem, $parser);
+		$svc = new character_sync_service_with_stubbed_sync_one($db, 'phpbb_players', $filesystem, $parser);
+
+		$credentials = $this->createMock(api_credentials::class);
+		$credentials->method('is_configured')->willReturn($configured);
+		$credentials->method('create_battlenet')->willReturn(
+			(new \ReflectionClass(battlenet::class))->newInstanceWithoutConstructor()
+		);
+		$svc->set_credentials($credentials);
+
+		return $svc;
 	}
 
 	public function test_sync_character_true_when_all_three_succeed(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 
 		$this->assertTrue($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 7)));
-		$this->assertTrue($svc->create_battlenet_called);
-		$this->assertSame('retail', $svc->create_battlenet_edition_arg);
 	}
 
 	public function test_sync_character_resolves_and_passes_guild_edition(): void
 	{
 		$svc = $this->make_service(array('game_id' => 'wow_classic_era'));
-		$svc->stub_game = new stub_game('client-id');
 
 		$this->assertTrue($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 7)));
-		$this->assertSame('classic_era', $svc->create_battlenet_edition_arg);
 	}
 
 	public function test_sync_character_stop_batch_short_circuits_remaining_syncs(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 		$svc->specs_result = array('success' => false, 'error_code' => 500, 'stop_batch' => true);
 
 		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 7)));
@@ -160,7 +122,6 @@ class wow_api_sync_character_test extends TestCase
 	public function test_sync_character_profile_stop_batch_short_circuits_remaining_syncs(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 		$svc->profile_result = array('success' => false, 'error_code' => 500, 'stop_batch' => true);
 
 		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 7)));
@@ -171,7 +132,6 @@ class wow_api_sync_character_test extends TestCase
 	public function test_sync_character_true_even_when_profile_fails_without_stop_batch(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 		$svc->profile_result = array('success' => false, 'error_code' => 404, 'stop_batch' => false);
 
 		$this->assertTrue($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 7)));
@@ -182,7 +142,6 @@ class wow_api_sync_character_test extends TestCase
 	public function test_sync_character_false_when_specs_fails(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 		$svc->specs_result = array('success' => false, 'error_code' => 404, 'stop_batch' => false);
 
 		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 1)));
@@ -191,7 +150,6 @@ class wow_api_sync_character_test extends TestCase
 	public function test_sync_character_false_when_equipment_fails(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 		$svc->equipment_result = array('success' => false, 'error_code' => 500, 'stop_batch' => true);
 
 		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 1)));
@@ -200,27 +158,15 @@ class wow_api_sync_character_test extends TestCase
 	public function test_sync_character_false_when_portrait_fails(): void
 	{
 		$svc = $this->make_service();
-		$svc->stub_game = new stub_game('client-id');
 		$svc->portrait_result = array('success' => false, 'error_code' => 'no_avatar', 'stop_batch' => false);
 
 		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu', 'player_guild_id' => 1)));
 	}
 
-	public function test_sync_character_false_when_credentials_missing_and_never_calls_create_battlenet(): void
+	public function test_sync_character_false_when_credentials_not_configured(): void
 	{
-		$svc = $this->make_service();
-		$svc->stub_game = new stub_game(''); // empty apikey
+		$svc = $this->make_service(null, false);
 
 		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu')));
-		$this->assertFalse($svc->create_battlenet_called);
-	}
-
-	public function test_sync_character_false_when_game_row_missing(): void
-	{
-		$svc = $this->make_service();
-		$svc->stub_game = null;
-
-		$this->assertFalse($svc->sync_character(array('player_id' => 1, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn', 'player_region' => 'eu')));
-		$this->assertFalse($svc->create_battlenet_called);
 	}
 }

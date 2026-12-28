@@ -12,6 +12,7 @@
 
 namespace avathar\bbguildwow\controller;
 
+use avathar\bbguildwow\game\api_credentials;
 use avathar\bbguildwow\game\wow_api;
 use avathar\bbguildwow\game\wow_provider;
 use avathar\bbguild\model\admin\log;
@@ -47,8 +48,8 @@ class portrait_controller
 	/** @var string */
 	protected $guild_table;
 
-	/** @var string */
-	protected $games_table;
+	/** @var api_credentials */
+	protected $credentials;
 
 	public function __construct(
 		wow_api $wow_api,
@@ -59,7 +60,7 @@ class portrait_controller
 		request $request,
 		string $players_table,
 		string $guild_table,
-		string $games_table
+		api_credentials $credentials
 	)
 	{
 		$this->wow_api = $wow_api;
@@ -70,7 +71,7 @@ class portrait_controller
 		$this->request = $request;
 		$this->players_table = $players_table;
 		$this->guild_table = $guild_table;
-		$this->games_table = $games_table;
+		$this->credentials = $credentials;
 	}
 
 	/**
@@ -145,14 +146,7 @@ class portrait_controller
 			return new JsonResponse(array('success' => false, 'message' => $this->language->lang('WOW_SYNC_GUILD_NOT_WOW')));
 		}
 
-		// Get game API credentials
-		$sql = 'SELECT apikey, privkey, apilocale, region FROM ' . $this->games_table .
-			" WHERE game_id = 'wow'";
-		$result = $this->db->sql_query($sql);
-		$game_row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		if (!$game_row || empty($game_row['apikey']))
+		if (!$this->credentials->is_configured())
 		{
 			$this->bbguildlog->log_insert(array(
 				'log_type'   => 'L_ERROR_ROSTER_SYNCED',
@@ -162,7 +156,7 @@ class portrait_controller
 			return new JsonResponse(array('success' => false, 'message' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING')));
 		}
 
-		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
+		$region = !empty($guild_row['region']) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = wow_provider::edition_from_game_id($guild_row['game_id']);
 
 		// Fetch guild data + roster
@@ -265,13 +259,7 @@ class portrait_controller
 	 */
 	private function do_sync_specs(int $guild_id): JsonResponse
 	{
-		$sql = 'SELECT apikey, privkey, apilocale, region FROM ' . $this->games_table .
-			" WHERE game_id = 'wow'";
-		$result = $this->db->sql_query($sql);
-		$game_row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		if (!$game_row || empty($game_row['apikey']))
+		if (!$this->credentials->is_configured())
 		{
 			$this->bbguildlog->log_insert(array(
 				'log_type'   => 'L_ERROR_SPECS_SYNCED',
@@ -287,7 +275,7 @@ class portrait_controller
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
-		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
+		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Count total and remaining
@@ -315,8 +303,7 @@ class portrait_controller
 		}
 
 		$sync_result = $this->wow_api->sync_specs(
-			$guild_id, $region,
-			$game_row['apikey'], $game_row['apilocale'], $game_row['privkey'], $edition
+			$guild_id, $region, $edition
 		);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
@@ -387,14 +374,7 @@ class portrait_controller
 	 */
 	private function do_sync_portraits(int $guild_id): JsonResponse
 	{
-		// Get game API credentials
-		$sql = 'SELECT apikey, privkey, apilocale, region FROM ' . $this->games_table .
-			" WHERE game_id = 'wow'";
-		$result = $this->db->sql_query($sql);
-		$game_row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		if (!$game_row || empty($game_row['apikey']))
+		if (!$this->credentials->is_configured())
 		{
 			$this->bbguildlog->log_insert(array(
 				'log_type'   => 'L_ERROR_PORTRAITS_SYNCED',
@@ -407,7 +387,7 @@ class portrait_controller
 			), 400);
 		}
 
-		// Get guild name, region, and game_id (fall back to game region)
+		// Get guild name, region, and game_id (fall back to config region)
 		$sql = 'SELECT name, region, game_id FROM ' . $this->guild_table .
 			' WHERE id = ' . $guild_id;
 		$result = $this->db->sql_query($sql);
@@ -415,7 +395,7 @@ class portrait_controller
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
-		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
+		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Count total and remaining
@@ -448,12 +428,7 @@ class portrait_controller
 
 		// Run a batch
 		$sync_result = $this->wow_api->sync_portraits(
-			$guild_id,
-			$region,
-			$game_row['apikey'],
-			$game_row['apilocale'],
-			$game_row['privkey'],
-			$edition
+			$guild_id, $region, $edition
 		);
 
 		// Recount remaining
@@ -527,13 +502,7 @@ class portrait_controller
 	{
 		global $phpbb_container;
 
-		$sql = 'SELECT apikey, privkey, apilocale, region FROM ' . $this->games_table .
-			" WHERE game_id = 'wow'";
-		$result = $this->db->sql_query($sql);
-		$game_row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		if (!$game_row || empty($game_row['apikey']))
+		if (!$this->credentials->is_configured())
 		{
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING'), 'done' => true), 400);
 		}
@@ -544,7 +513,7 @@ class portrait_controller
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
-		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
+		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		$equipment_table = $phpbb_container->getParameter('avathar.bbguildwow.tables.bb_player_equipment');
@@ -577,8 +546,7 @@ class portrait_controller
 		}
 
 		$sync_result = $this->wow_api->sync_equipment(
-			$guild_id, $region,
-			$game_row['apikey'], $game_row['apilocale'], $game_row['privkey'], $edition
+			$guild_id, $region, $edition
 		);
 
 		// Recount remaining

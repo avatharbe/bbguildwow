@@ -37,6 +37,9 @@ class character_sync_service
 	/** @var achievement|null */
 	private $achievement_model;
 
+	/** @var api_credentials|null */
+	private $credentials;
+
 	public function __construct(
 		\phpbb\db\driver\driver_interface $db,
 		string $bb_players_table,
@@ -60,37 +63,14 @@ class character_sync_service
 		$this->achievement_model = $achievement_model;
 	}
 
-	/**
-	 * Create a Battle.net API facade.
-	 *
-	 * @param string $api
-	 * @param string $region
-	 * @param string $apikey
-	 * @param string $locale
-	 * @param string $privkey
-	 * @param string $ext_path
-	 * @param int    $cache_ttl
-	 * @param string $edition
-	 * @return battlenet
-	 */
-	protected function create_battlenet(string $api, string $region, string $apikey, string $locale, string $privkey, string $ext_path = '', int $cache_ttl = 3600, string $edition = 'retail'): battlenet
+	public function set_credentials(api_credentials $credentials): void
 	{
-		global $phpbb_container;
-		return new battlenet($api, $region, $apikey, $locale, $privkey, $ext_path, $phpbb_container->get('cache'), $cache_ttl, $edition);
+		$this->credentials = $credentials;
 	}
 
 	// ───────── Batch sync methods (ACP-triggered, time-budgeted) ─────────
 
-	/**
-	 * @param int    $guild_id
-	 * @param string $region
-	 * @param string $apikey
-	 * @param string $locale
-	 * @param string $privkey
-	 * @param string $edition
-	 * @return array Result with 'success', 'message', 'count'
-	 */
-	public function sync_portraits(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_portraits(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		global $phpbb_root_path, $phpbb_container;
 
@@ -124,7 +104,7 @@ class character_sync_service
 			return array('success' => true, 'message' => $this->lang('WOW_API_PORTRAITS_UP_TO_DATE'), 'count' => 0);
 		}
 
-		$api = $this->create_battlenet('character', $region, $apikey, $locale, $privkey, '', 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 
 		$time_start = time();
 		$time_limit = 20;
@@ -182,16 +162,7 @@ class character_sync_service
 		return array('success' => true, 'message' => $message, 'count' => $fetched, 'errors' => $errors);
 	}
 
-	/**
-	 * @param int    $guild_id
-	 * @param string $region
-	 * @param string $apikey
-	 * @param string $locale
-	 * @param string $privkey
-	 * @param string $edition
-	 * @return array Result with 'success', 'message', 'count'
-	 */
-	public function sync_specs(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_specs(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		$sql = 'SELECT player_id, player_name, player_realm
 			FROM ' . $this->bb_players_table . '
@@ -214,7 +185,7 @@ class character_sync_service
 			return array('success' => true, 'message' => $this->lang('WOW_API_SPECS_UP_TO_DATE'), 'count' => 0);
 		}
 
-		$api = $this->create_battlenet('character', $region, $apikey, $locale, $privkey, '', 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 
 		$time_start = time();
 		$time_limit = 20;
@@ -272,16 +243,7 @@ class character_sync_service
 		return array('success' => true, 'message' => $message, 'count' => $fetched, 'errors' => $errors);
 	}
 
-	/**
-	 * @param int    $guild_id
-	 * @param string $region
-	 * @param string $apikey
-	 * @param string $locale
-	 * @param string $privkey
-	 * @param string $edition
-	 * @return array Result with 'success', 'message', 'count'
-	 */
-	public function sync_equipment(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_equipment(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		global $phpbb_container;
 
@@ -312,7 +274,7 @@ class character_sync_service
 			return array('success' => true, 'message' => $this->lang('WOW_API_EQUIPMENT_UP_TO_DATE'), 'count' => 0);
 		}
 
-		$api = $this->create_battlenet('character', $region, $apikey, $locale, $privkey, '', 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 
 		$time_start = time();
 		$time_limit = 20;
@@ -370,16 +332,7 @@ class character_sync_service
 		return array('success' => true, 'message' => $message, 'count' => $fetched, 'errors' => $errors);
 	}
 
-	/**
-	 * @param int    $guild_id
-	 * @param string $region
-	 * @param string $apikey
-	 * @param string $locale
-	 * @param string $privkey
-	 * @param string $edition
-	 * @return array Result with 'success', 'message', 'count'
-	 */
-	public function sync_achievements(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_achievements(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		global $phpbb_container;
 
@@ -408,7 +361,7 @@ class character_sync_service
 			return array('success' => true, 'message' => $this->lang('WOW_API_ACHIEVEMENTS_UP_TO_DATE'), 'count' => 0);
 		}
 
-		$api = $this->create_battlenet('character', $region, $apikey, $locale, $privkey, '', 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 
 		$time_start = time();
 		$time_limit = 20;
@@ -474,8 +427,7 @@ class character_sync_service
 	{
 		global $phpbb_container, $phpbb_root_path;
 
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
@@ -493,8 +445,7 @@ class character_sync_service
 			$player_row['player_realm'] = '';
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('character', $player_row['player_region'], $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $player_row['player_region'], 3600, $edition);
 
 		$specs_outcome = $this->sync_one_specs($player_row, $api, false);
 		if ($specs_outcome['stop_batch'])
@@ -933,49 +884,6 @@ class character_sync_service
 		{
 			return false;
 		}
-	}
-
-	/**
-	 * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-	 * @return \avathar\bbguild\model\games\game|null
-	 */
-	protected function get_game_from_db($container)
-	{
-		try
-		{
-			$user = $container->get('user');
-			$container->get('language')->add_lang('admin', 'avathar/bbguild');
-
-			$game = new \avathar\bbguild\model\games\game(
-				$container->get('dbal.conn'),
-				$container->get('cache.driver'),
-				$container->get('config'),
-				$user,
-				$container->get('ext.manager'),
-				$container->getParameter('avathar.bbguild.tables.bb_classes'),
-				$container->getParameter('avathar.bbguild.tables.bb_races'),
-				$container->getParameter('avathar.bbguild.tables.bb_language'),
-				$container->getParameter('avathar.bbguild.tables.bb_factions'),
-				$container->getParameter('avathar.bbguild.tables.bb_games')
-			);
-			$game->game_id = 'wow';
-			$game->get_game();
-			return $game;
-		}
-		catch (\Exception $e)
-		{
-			return null;
-		}
-	}
-
-	/**
-	 * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-	 * @return string
-	 */
-	protected function get_ext_path($container)
-	{
-		$ext_manager = $container->get('ext.manager');
-		return $ext_manager->get_extension_path('avathar/bbguild', true);
 	}
 
 	private const LANG_FALLBACK = array(

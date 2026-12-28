@@ -166,22 +166,25 @@ class listener implements EventSubscriberInterface
 	public function on_editgames_display($event)
 	{
 		$game_id = $event['game_id'];
-		if ($game_id !== 'wow')
+		if (!wow_provider::is_wow_game($game_id))
 		{
 			return;
 		}
 
 		$editgame = $event['editgame'];
 
-		// Populate apilocale dropdown
-		$region = (string) $editgame->getRegion();
+		$region = (string) $this->config['bbguildwow_api_region'];
+		if ($region === '')
+		{
+			$region = (string) $editgame->getRegion();
+		}
 		if ($region === '')
 		{
 			$region = 'us';
 		}
 
 		$apilocales = $editgame->getApilocales($region);
-		$current_locale = (string) $editgame->get_apilocale();
+		$current_locale = (string) $this->config['bbguildwow_api_locale'];
 
 		if (is_array($apilocales))
 		{
@@ -196,28 +199,27 @@ class listener implements EventSubscriberInterface
 		}
 
 		$this->template->assign_vars(array(
-			'APIKEY'  => (string) $editgame->getApikey(),
-			'PRIVKEY' => (string) $editgame->get_privkey(),
+			'APIKEY'  => (string) $this->config['bbguildwow_api_client_id'],
+			'PRIVKEY' => (string) $this->config['bbguildwow_api_client_secret'],
 		));
 	}
 
 	/**
-	 * Read WoW API credentials from the form and set them on the game object.
+	 * Read WoW API credentials from the form and save to phpBB config.
 	 *
 	 * @param \phpbb\event\data $event
 	 */
 	public function on_editgames_submit($event)
 	{
 		$game_id = $event['game_id'];
-		if ($game_id !== 'wow')
+		if (!wow_provider::is_wow_game($game_id))
 		{
 			return;
 		}
 
-		$editgame = $event['editgame'];
-		$editgame->setApikey($this->request->variable('apikey', '', true));
-		$editgame->set_privkey($this->request->variable('privkey', '', true));
-		$editgame->set_apilocale($this->request->variable('apilocale', '', true));
+		$this->config->set('bbguildwow_api_client_id', $this->request->variable('apikey', '', true));
+		$this->config->set('bbguildwow_api_client_secret', $this->request->variable('privkey', '', true));
+		$this->config->set('bbguildwow_api_locale', $this->request->variable('apilocale', '', true));
 	}
 
 	/**

@@ -8,6 +8,7 @@
 namespace avathar\bbguildwow\tests\cron;
 
 use PHPUnit\Framework\TestCase;
+use avathar\bbguildwow\game\api_credentials;
 
 class sync_guild_test extends TestCase
 {
@@ -51,24 +52,18 @@ class sync_guild_test extends TestCase
 		$this->wow_api->method('fetch_guild_activity')->willReturn(array('activities' => array()));
 		$this->wow_api->method('sync_guild_activity')->willReturn(array('inserted' => 0, 'skipped' => 0, 'total' => 0));
 
+		$credentials = $this->createMock(api_credentials::class);
+		$credentials->method('is_configured')->willReturn(true);
+		$credentials->method('get_default_region')->willReturn('us');
+
 		return new \avathar\bbguildwow\cron\task\sync_guild(
 			$this->config,
 			$this->db,
 			$this->log,
 			$this->wow_api,
 			'phpbb_bb_guild',
-			'phpbb_bb_games'
+			$credentials
 		);
-	}
-
-	private function make_game_row(array $overrides = array()): array
-	{
-		return array_merge(array(
-			'apikey'    => 'client-id',
-			'privkey'   => 'client-secret',
-			'apilocale' => 'en_US',
-			'region'    => 'us',
-		), $overrides);
 	}
 
 	private function make_guild_row(array $overrides = array()): array
@@ -137,13 +132,24 @@ class sync_guild_test extends TestCase
 
 	public function test_run_skips_and_logs_when_credentials_missing()
 	{
-		$task = $this->get_task();
+		$config = new \phpbb\config\config(array(
+			'bbguild_wow_sync_enabled'  => 1,
+			'bbguild_wow_sync_interval' => 21600,
+			'bbguild_wow_last_sync'     => 0,
+		));
+		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$log = $this->getMockBuilder(\avathar\bbguild\model\admin\log::class)->disableOriginalConstructor()->getMock();
+		$wow_api = $this->getMockBuilder(\avathar\bbguildwow\game\wow_api::class)->disableOriginalConstructor()->getMock();
+		$credentials = $this->createMock(api_credentials::class);
+		$credentials->method('is_configured')->willReturn(false);
 
-		$this->db->method('sql_fetchrow')->willReturn($this->make_game_row(array('apikey' => '')));
+		$task = new \avathar\bbguildwow\cron\task\sync_guild(
+			$config, $db, $log, $wow_api, 'phpbb_bb_guild', $credentials
+		);
 
-		$this->wow_api->expects($this->never())->method('fetch_guild_data');
+		$wow_api->expects($this->never())->method('fetch_guild_data');
 
-		$this->log->expects($this->once())
+		$log->expects($this->once())
 			->method('log_insert')
 			->with($this->callback(function ($values) {
 				return $values['log_type'] === 'L_ERROR_ROSTER_SYNCED' && $values['log_result'] === 'L_ERROR';
@@ -151,18 +157,16 @@ class sync_guild_test extends TestCase
 
 		$task->run();
 
-		$this->assertGreaterThan(0, (int) $this->config['bbguild_wow_last_sync']);
+		$this->assertGreaterThan(0, (int) $config['bbguild_wow_last_sync']);
 	}
 
 	public function test_run_syncs_single_guild_success()
 	{
 		$task = $this->get_task();
 
-		$game_row = $this->make_game_row();
 		$guild_row = $this->make_guild_row();
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			$game_row,
 			$guild_row,
 			false
 		);
@@ -201,11 +205,9 @@ class sync_guild_test extends TestCase
 	{
 		$task = $this->get_task();
 
-		$game_row = $this->make_game_row();
 		$guild_row = $this->make_guild_row();
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			$game_row,
 			$guild_row,
 			false
 		);
@@ -231,12 +233,10 @@ class sync_guild_test extends TestCase
 	{
 		$task = $this->get_task();
 
-		$game_row = $this->make_game_row();
 		$guild_row_1 = $this->make_guild_row(array('id' => 5, 'name' => 'Guild One'));
 		$guild_row_2 = $this->make_guild_row(array('id' => 6, 'name' => 'Guild Two'));
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			$game_row,
 			$guild_row_1,
 			$guild_row_2,
 			false
@@ -280,11 +280,9 @@ class sync_guild_test extends TestCase
 	{
 		$task = $this->get_task();
 
-		$game_row = $this->make_game_row();
 		$guild_row = $this->make_guild_row();
 
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			$game_row,
 			$guild_row,
 			false
 		);
@@ -299,13 +297,24 @@ class sync_guild_test extends TestCase
 
 	public function test_run_records_last_sync_result_when_credentials_missing()
 	{
-		$task = $this->get_task();
+		$config = new \phpbb\config\config(array(
+			'bbguild_wow_sync_enabled'  => 1,
+			'bbguild_wow_sync_interval' => 21600,
+			'bbguild_wow_last_sync'     => 0,
+		));
+		$db = $this->createMock(\phpbb\db\driver\driver_interface::class);
+		$log = $this->getMockBuilder(\avathar\bbguild\model\admin\log::class)->disableOriginalConstructor()->getMock();
+		$wow_api = $this->getMockBuilder(\avathar\bbguildwow\game\wow_api::class)->disableOriginalConstructor()->getMock();
+		$credentials = $this->createMock(api_credentials::class);
+		$credentials->method('is_configured')->willReturn(false);
 
-		$this->db->method('sql_fetchrow')->willReturn($this->make_game_row(array('apikey' => '')));
+		$task = new \avathar\bbguildwow\cron\task\sync_guild(
+			$config, $db, $log, $wow_api, 'phpbb_bb_guild', $credentials
+		);
 
 		$task->run();
 
-		$this->assertStringContainsString('credentials', (string) $this->config['bbguild_wow_last_sync_result']);
+		$this->assertStringContainsString('credentials', (string) $config['bbguild_wow_last_sync_result']);
 	}
 
 	public function test_run_syncs_activity_feed_for_each_guild()
@@ -346,7 +355,6 @@ class sync_guild_test extends TestCase
 		$this->db->method('sql_freeresult')->willReturn(null);
 		$this->db->method('sql_build_array')->willReturn("'dummy'");
 		$this->db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(
-			$this->make_game_row(),
 			$guild_row ?? $this->make_guild_row(),
 			false
 		);
@@ -362,13 +370,17 @@ class sync_guild_test extends TestCase
 		$this->wow_api->method('process_guild_data')->willReturn(array());
 		$activity_behavior($this->wow_api);
 
+		$credentials = $this->createMock(api_credentials::class);
+		$credentials->method('is_configured')->willReturn(true);
+		$credentials->method('get_default_region')->willReturn('us');
+
 		return new \avathar\bbguildwow\cron\task\sync_guild(
 			$this->config,
 			$this->db,
 			$this->log,
 			$this->wow_api,
 			'phpbb_bb_guild',
-			'phpbb_bb_games'
+			$credentials
 		);
 	}
 

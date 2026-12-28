@@ -13,6 +13,7 @@
 
 namespace avathar\bbguildwow\controller;
 
+use avathar\bbguildwow\game\api_credentials;
 use avathar\bbguildwow\model\achievement;
 use avathar\bbguildwow\game\wow_api;
 use avathar\bbguildwow\game\wow_provider;
@@ -45,8 +46,8 @@ class achievement_sync_controller
 	/** @var string */
 	protected $guild_table;
 
-	/** @var string */
-	protected $games_table;
+	/** @var api_credentials */
+	protected $credentials;
 
 	/** @var string */
 	protected $achievement_table;
@@ -71,7 +72,7 @@ class achievement_sync_controller
 		language $language,
 		request $request,
 		string $guild_table,
-		string $games_table,
+		api_credentials $credentials,
 		string $achievement_table,
 		wow_api $wow_api,
 		string $players_table,
@@ -85,7 +86,7 @@ class achievement_sync_controller
 		$this->language = $language;
 		$this->request = $request;
 		$this->guild_table = $guild_table;
-		$this->games_table = $games_table;
+		$this->credentials = $credentials;
 		$this->achievement_table = $achievement_table;
 		$this->wow_api = $wow_api;
 		$this->players_table = $players_table;
@@ -294,13 +295,7 @@ class achievement_sync_controller
 
 		$guild_id = (int) $guild_id;
 
-		$sql = 'SELECT apikey, privkey, apilocale, region FROM ' . $this->games_table .
-			" WHERE game_id = 'wow'";
-		$result = $this->db->sql_query($sql);
-		$game_row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		if (!$game_row || empty($game_row['apikey']))
+		if (!$this->credentials->is_configured())
 		{
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING'), 'done' => true), 400);
 		}
@@ -311,7 +306,7 @@ class achievement_sync_controller
 		$this->db->sql_freeresult($result);
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
-		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
+		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 		$wow_sql = wow_provider::wow_game_id_sql();
 
@@ -341,8 +336,7 @@ class achievement_sync_controller
 		}
 
 		$sync_result = $this->wow_api->sync_achievements(
-			$guild_id, $region,
-			$game_row['apikey'], $game_row['apilocale'], $game_row['privkey'], $edition
+			$guild_id, $region, $edition
 		);
 
 		$result = $this->db->sql_query($sql); // same NOT EXISTS query, re-run after the batch
@@ -370,7 +364,7 @@ class achievement_sync_controller
 	}
 
 	/**
-	 * Load the WoW game object with API credentials.
+	 * Load the WoW game object for the guild's edition.
 	 *
 	 * @param int $guild_id
 	 * @return game|JsonResponse
@@ -387,6 +381,11 @@ class achievement_sync_controller
 		if (!$row || !wow_provider::is_wow_game($row['game_id']))
 		{
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_GUILD_NOT_WOW'), 'done' => true), 400);
+		}
+
+		if (!$this->credentials->is_configured())
+		{
+			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_CREDENTIALS_MISSING'), 'done' => true), 400);
 		}
 
 		try
@@ -406,7 +405,7 @@ class achievement_sync_controller
 				$phpbb_container->getParameter('avathar.bbguild.tables.bb_factions'),
 				$phpbb_container->getParameter('avathar.bbguild.tables.bb_games')
 			);
-			$game->game_id = 'wow';
+			$game->game_id = $row['game_id'];
 			$game->get_game();
 			return $game;
 		}

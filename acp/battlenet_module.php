@@ -12,8 +12,6 @@
 
 namespace avathar\bbguildwow\acp;
 
-use avathar\bbguild\model\games\game;
-
 /**
  * Class battlenet_module
  *
@@ -55,18 +53,9 @@ class battlenet_module
 
 		$cache = $phpbb_container->get('cache');
 
-		// Load WoW game record to get credentials
-		$game = $this->get_game($db, $phpbb_container);
-
-		$client_id = '';
-		$client_secret = '';
-		$api_locale = '';
-		if ($game)
-		{
-			$client_id = (string) $game->getApikey();
-			$client_secret = (string) $game->get_privkey();
-			$api_locale = (string) $game->get_apilocale();
-		}
+		$client_id = (string) $config['bbguildwow_api_client_id'];
+		$client_secret = (string) $config['bbguildwow_api_client_secret'];
+		$api_locale = (string) $config['bbguildwow_api_locale'];
 
 		$has_credentials = ($client_id !== '' && $client_secret !== '');
 
@@ -292,39 +281,6 @@ class battlenet_module
 			'message' => sprintf($user->lang['WOW_BNET_TEST_SUCCESS'], strtoupper($region), $hours),
 			'token_preview' => substr($data['access_token'], 0, 12) . '...',
 		);
-	}
-
-	/**
-	 * Load WoW game record from database
-	 *
-	 * @param \phpbb\db\driver\driver_interface                        $db
-	 * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-	 * @return game|null
-	 */
-	private function get_game($db, $container)
-	{
-		try
-		{
-			$game = new game(
-				$db,
-				$container->get('cache.driver'),
-				$container->get('config'),
-				$container->get('user'),
-				$container->get('ext.manager'),
-				$container->getParameter('avathar.bbguild.tables.bb_classes'),
-				$container->getParameter('avathar.bbguild.tables.bb_races'),
-				$container->getParameter('avathar.bbguild.tables.bb_language'),
-				$container->getParameter('avathar.bbguild.tables.bb_factions'),
-				$container->getParameter('avathar.bbguild.tables.bb_games')
-			);
-			$game->game_id = 'wow';
-			$game->get_game();
-			return $game;
-		}
-		catch (\Exception $e)
-		{
-			return null;
-		}
 	}
 
 	/**

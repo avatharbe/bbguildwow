@@ -11,6 +11,7 @@
 namespace avathar\bbguildwow\model;
 
 use avathar\bbguildwow\api\battlenet;
+use avathar\bbguildwow\game\api_credentials;
 use avathar\bbguild\model\games\game;
 use avathar\bbguild\model\player\guilds;
 use phpbb\language\language;
@@ -136,6 +137,14 @@ class achievement
 	 * @var string
 	 */
 	private $edition = 'retail';
+
+	/** @var api_credentials|null */
+	private $credentials;
+
+	public function set_credentials(api_credentials $credentials): void
+	{
+		$this->credentials = $credentials;
+	}
 
 	/***************************************/
 
@@ -393,15 +402,6 @@ class achievement
 		$this->bb_relations_table = $bb_relations_table;
 		$this->bb_guild_wow_table = $bb_guild_wow_table;
 		$this->bb_achievement_category_table = $bb_achievement_category_table;
-	}
-
-	/**
-	 * @see \avathar\bbguildwow\game\wow_api::create_battlenet() — identical
-	 * seam, duplicated here because achievement has no shared base with wow_api.
-	 */
-	protected function create_battlenet(string $api, string $region, string $apikey, string $locale, string $privkey, string $ext_path = '', int $cache_ttl = 3600, string $edition = 'retail'): battlenet
-	{
-		return new battlenet($api, $region, $apikey, $locale, $privkey, $ext_path, $this->cache, $cache_ttl, $edition);
 	}
 
 	/**
@@ -817,13 +817,10 @@ class achievement
 		$region = $Guild->getRegion();
 		if (empty($region))
 		{
-			// Fall back to game-level region if guild has none set
-			$region = $game->getRegion();
+			$region = $this->credentials ? $this->credentials->get_default_region() : '';
 		}
-		$apikey = $game->getApikey();
-		$privkey = $game->get_privkey();
 
-		if (empty($apikey) || empty($privkey))
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return array('success' => false, 'message' => $this->lang('WOW_ACH_CREDENTIALS_MISSING'), 'count' => 0);
 		}
@@ -836,10 +833,7 @@ class achievement
 			return array('success' => false, 'message' => $this->lang('WOW_ACH_GUILD_SLUG_EMPTY', $Guild->getRealm(), $Guild->getName()), 'count' => 0);
 		}
 
-		$locale = $game->get_apilocale();
-
-		// First verify the guild exists by fetching the basic guild profile
-		$api = $this->create_battlenet('guild', $region, $apikey, $locale, $privkey, '', 3600, $this->edition);
+		$api = $this->credentials->create_battlenet('guild', $region, 3600, $this->edition);
 
 		$guild_response = $api->guild->getGuild($realm_slug, $name_slug);
 		$guild_data = isset($guild_response['response']) ? $guild_response['response'] : array();
@@ -963,8 +957,7 @@ class achievement
 		$detail_api = null;
 		if (!empty($incomplete_ids))
 		{
-			$detail_api = $this->create_battlenet('achievement', $region, $apikey,
-				$game->get_apilocale(), $privkey, '', 3600, $this->edition);
+			$detail_api = $this->credentials->create_battlenet('achievement', $region, 3600, $this->edition);
 		}
 
 		$detail_count = 0;
@@ -1053,8 +1046,8 @@ class achievement
 	 */
 	private function fetch_achievement_detail(int $achievement_id, game $game)
 	{
-		$api = $this->create_battlenet('achievement', $game->getRegion(), $game->getApikey(),
-			$game->get_apilocale(), $game->get_privkey(), '', 3600, $this->edition);
+		$region = $game->getRegion();
+		$api = $this->credentials->create_battlenet('achievement', $region, 3600, $this->edition);
 		$response = $api->achievement->getAchievementDetail($achievement_id);
 		unset($api);
 
@@ -1354,18 +1347,13 @@ class achievement
 		}
 
 		$region = $game->getRegion();
-		$apikey = $game->getApikey();
-		$privkey = $game->get_privkey();
 
-		if (empty($apikey) || empty($privkey))
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return array('success' => false, 'message' => $this->lang('WOW_ACH_CAT_CREDENTIALS_MISSING'), 'count' => 0);
 		}
 
-		$locale = $game->get_apilocale();
-
-		// Fetch the category index
-		$api = $this->create_battlenet('achievement-category', $region, $apikey, $locale, $privkey, '', 3600, $this->edition);
+		$api = $this->credentials->create_battlenet('achievement-category', $region, 3600, $this->edition);
 		$response = $api->achievement_category->getCategoryIndex();
 		$data = isset($response['response']) ? $response['response'] : null;
 

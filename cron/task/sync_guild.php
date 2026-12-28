@@ -10,6 +10,7 @@
 namespace avathar\bbguildwow\cron\task;
 
 use avathar\bbguild\model\admin\log;
+use avathar\bbguildwow\game\api_credentials;
 use avathar\bbguildwow\game\wow_api;
 
 /**
@@ -39,8 +40,8 @@ class sync_guild extends \phpbb\cron\task\base
 	/** @var string */
 	protected $guild_table;
 
-	/** @var string */
-	protected $games_table;
+	/** @var api_credentials */
+	protected $credentials;
 
 	public function __construct(
 		\phpbb\config\config $config,
@@ -48,7 +49,7 @@ class sync_guild extends \phpbb\cron\task\base
 		log $bbguild_log,
 		wow_api $wow_api,
 		string $guild_table,
-		string $games_table
+		api_credentials $credentials
 	)
 	{
 		$this->config = $config;
@@ -56,7 +57,7 @@ class sync_guild extends \phpbb\cron\task\base
 		$this->bbguild_log = $bbguild_log;
 		$this->wow_api = $wow_api;
 		$this->guild_table = $guild_table;
-		$this->games_table = $games_table;
+		$this->credentials = $credentials;
 	}
 
 	/**
@@ -86,9 +87,7 @@ class sync_guild extends \phpbb\cron\task\base
 	 */
 	public function run()
 	{
-		$game_row = $this->get_game_row();
-
-		if (!$game_row || empty($game_row['apikey']) || empty($game_row['privkey']))
+		if (!$this->credentials->is_configured())
 		{
 			$this->bbguild_log->log_insert(array(
 				'log_type'   => 'L_ERROR_ROSTER_SYNCED',
@@ -106,7 +105,7 @@ class sync_guild extends \phpbb\cron\task\base
 
 		foreach ($this->get_wow_guilds() as $guild_row)
 		{
-			if ($this->sync_guild_roster($guild_row, $game_row))
+			if ($this->sync_guild_roster($guild_row))
 			{
 				$synced++;
 			}
@@ -115,9 +114,7 @@ class sync_guild extends \phpbb\cron\task\base
 				$failed++;
 			}
 
-			// Independent of roster sync above — a roster failure shouldn't
-			// block activity sync or vice versa (see class docblock).
-			if ($this->sync_guild_activity_feed($guild_row, $game_row))
+			if ($this->sync_guild_activity_feed($guild_row))
 			{
 				$activity_synced++;
 			}
@@ -150,19 +147,6 @@ class sync_guild extends \phpbb\cron\task\base
 	}
 
 	/**
-	 * @return array|null
-	 */
-	private function get_game_row(): ?array
-	{
-		$sql = 'SELECT apikey, privkey, apilocale, region FROM ' . $this->games_table . " WHERE game_id = 'wow'";
-		$result = $this->db->sql_query($sql);
-		$row = $this->db->sql_fetchrow($result);
-		$this->db->sql_freeresult($result);
-
-		return $row ?: null;
-	}
-
-	/**
 	 * @return array[]
 	 */
 	private function get_wow_guilds(): array
@@ -186,13 +170,12 @@ class sync_guild extends \phpbb\cron\task\base
 	 * abort the rest of the cron run.
 	 *
 	 * @param array $guild_row
-	 * @param array $game_row
 	 * @return bool True if the guild's roster synced without error.
 	 */
-	private function sync_guild_roster(array $guild_row, array $game_row): bool
+	private function sync_guild_roster(array $guild_row): bool
 	{
 		$guild_id = (int) $guild_row['id'];
-		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
+		$region = !empty($guild_row['region']) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		try
@@ -264,13 +247,12 @@ class sync_guild extends \phpbb\cron\task\base
 	 * error handling — one doesn't block the other.
 	 *
 	 * @param array $guild_row
-	 * @param array $game_row
 	 * @return bool True if the guild's activity feed synced without error.
 	 */
-	private function sync_guild_activity_feed(array $guild_row, array $game_row): bool
+	private function sync_guild_activity_feed(array $guild_row): bool
 	{
 		$guild_id = (int) $guild_row['id'];
-		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
+		$region = !empty($guild_row['region']) ? $guild_row['region'] : $this->credentials->get_default_region();
 		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		try

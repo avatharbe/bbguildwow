@@ -40,7 +40,6 @@ class wow_api_sync_guild_activity_test extends TestCase
 
 		$cache = $this->createMock(\phpbb\cache\service::class);
 		$this->db = $this->createMock(\phpbb\db\driver\driver_interface::class);
-		$filesystem = new \phpbb\filesystem\filesystem();
 
 		$this->db->method('sql_freeresult')->willReturn(null);
 		$this->db->method('sql_escape')->willReturnCallback(fn ($v) => addslashes($v));
@@ -54,7 +53,7 @@ class wow_api_sync_guild_activity_test extends TestCase
 		});
 		$this->db->method('sql_query')->willReturn(true);
 
-		$api = new wow_api($cache, $this->db, 'phpbb_guild_wow', 'phpbb_players', 'phpbb_ranks', $filesystem);
+		$api = new wow_api($cache, $this->db, 'phpbb_guild_wow');
 		$api->set_activity_sync(new activity_sync($this->db));
 		return $api;
 	}

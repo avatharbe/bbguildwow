@@ -17,9 +17,17 @@ class emblem_renderer
 	/** @var \phpbb\filesystem\filesystem */
 	private $filesystem;
 
+	/** @var api_credentials|null */
+	private $credentials;
+
 	public function __construct(\phpbb\filesystem\filesystem $filesystem)
 	{
 		$this->filesystem = $filesystem;
+	}
+
+	public function set_credentials(api_credentials $credentials): void
+	{
+		$this->credentials = $credentials;
 	}
 
 	/**
@@ -214,20 +222,12 @@ class emblem_renderer
 		}
 
 		// Fetch render URL from API media endpoint
-		global $phpbb_container;
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_manager = $phpbb_container->get('ext.manager');
-		$ext_path = $ext_manager->get_extension_path('avathar/bbguild', true);
-
-		$api = new \avathar\bbguildwow\api\battlenet(
-			'playable-data', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path,
-			$phpbb_container->get('cache'), 3600, 'retail'
-		);
+		$api = $this->credentials->create_battlenet('playable-data', $region);
 
 		$data = ($type === 'emblem')
 			? $api->static_data->getEmblemMedia($id)
@@ -269,41 +269,6 @@ class emblem_renderer
 
 		$img = @imagecreatefromstring($image_data);
 		return ($img !== false) ? $img : false;
-	}
-
-	/**
-	 * Load WoW game record from the database to get API credentials.
-	 *
-	 * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-	 * @return \avathar\bbguild\model\games\game|null
-	 */
-	private function get_game_from_db($container)
-	{
-		try
-		{
-			$user = $container->get('user');
-			$container->get('language')->add_lang('admin', 'avathar/bbguild');
-
-			$game = new \avathar\bbguild\model\games\game(
-				$container->get('dbal.conn'),
-				$container->get('cache.driver'),
-				$container->get('config'),
-				$user,
-				$container->get('ext.manager'),
-				$container->getParameter('avathar.bbguild.tables.bb_classes'),
-				$container->getParameter('avathar.bbguild.tables.bb_races'),
-				$container->getParameter('avathar.bbguild.tables.bb_language'),
-				$container->getParameter('avathar.bbguild.tables.bb_factions'),
-				$container->getParameter('avathar.bbguild.tables.bb_games')
-			);
-			$game->game_id = 'wow';
-			$game->get_game();
-			return $game;
-		}
-		catch (\Exception $e)
-		{
-			return null;
-		}
 	}
 
 	private function ensure_dir(string $dir): void

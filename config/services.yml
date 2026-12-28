@@ -47,17 +47,30 @@ services:
             - '@user'
             - 'classic_ann'
 
+    # --- API credentials (#68) ---
+
+    avathar.bbguildwow.api_credentials:
+        class: avathar\bbguildwow\game\api_credentials
+        arguments:
+            - '@config'
+            - '@cache'
+            - '@ext.manager'
+
     # --- Extracted service classes (#67) ---
 
     avathar.bbguildwow.emblem_renderer:
         class: avathar\bbguildwow\game\emblem_renderer
         arguments:
             - '@filesystem'
+        calls:
+            - [set_credentials, ['@avathar.bbguildwow.api_credentials']]
 
     avathar.bbguildwow.equipment_parser:
         class: avathar\bbguildwow\game\equipment_parser
         arguments:
             - '@cache'
+        calls:
+            - [set_credentials, ['@avathar.bbguildwow.api_credentials']]
 
     avathar.bbguildwow.activity_sync:
         class: avathar\bbguildwow\game\activity_sync
@@ -84,6 +97,7 @@ services:
         calls:
             - [set_language, ['@language']]
             - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+            - [set_credentials, ['@avathar.bbguildwow.api_credentials']]
 
     # --- Slim wow_api adapter ---
 
@@ -93,12 +107,9 @@ services:
             - '@cache'
             - '@dbal.conn'
             - '%avathar.bbguildwow.tables.bb_guild_wow%'
-            - '%avathar.bbguild.tables.bb_players%'
-            - '%avathar.bbguild.tables.bb_ranks%'
-            - '@filesystem'
         calls:
             - [set_language, ['@language']]
-            - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+            - [set_credentials, ['@avathar.bbguildwow.api_credentials']]
             - [set_emblem_renderer, ['@avathar.bbguildwow.emblem_renderer']]
             - [set_equipment_parser, ['@avathar.bbguildwow.equipment_parser']]
             - [set_character_sync_service, ['@avathar.bbguildwow.character_sync_service']]
@@ -251,7 +262,7 @@ services:
             - '@request'
             - '%avathar.bbguild.tables.bb_players%'
             - '%avathar.bbguild.tables.bb_guild%'
-            - '%avathar.bbguild.tables.bb_games%'
+            - '@avathar.bbguildwow.api_credentials'
 
     avathar.bbguildwow.achievement:
         class: avathar\bbguildwow\model\achievement
@@ -269,6 +280,7 @@ services:
             - '%avathar.bbguildwow.tables.bb_achievement_category%'
         calls:
             - [set_language, ['@language']]
+            - [set_credentials, ['@avathar.bbguildwow.api_credentials']]
 
     # --- Controllers ---
 
@@ -282,7 +294,7 @@ services:
             - '@language'
             - '@request'
             - '%avathar.bbguild.tables.bb_guild%'
-            - '%avathar.bbguild.tables.bb_games%'
+            - '@avathar.bbguildwow.api_credentials'
             - '%avathar.bbguildwow.tables.bb_achievement%'
             - '@avathar.bbguildwow.api'
             - '%avathar.bbguild.tables.bb_players%'
@@ -400,7 +412,7 @@ services:
             - '@avathar.bbguild.log'
             - '@avathar.bbguildwow.api'
             - '%avathar.bbguild.tables.bb_guild%'
-            - '%avathar.bbguild.tables.bb_games%'
+            - '@avathar.bbguildwow.api_credentials'
         calls:
             - [set_name, ['avathar.bbguildwow.cron.task.sync_guild']]
         tags:

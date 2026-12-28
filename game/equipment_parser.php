@@ -12,8 +12,6 @@
 
 namespace avathar\bbguildwow\game;
 
-use avathar\bbguildwow\api\battlenet;
-
 class equipment_parser
 {
 	/** Cache key prefix for resolved item icon URLs, keyed by item_id */
@@ -25,9 +23,17 @@ class equipment_parser
 	/** @var \phpbb\cache\service */
 	private $cache;
 
+	/** @var api_credentials|null */
+	private $credentials;
+
 	public function __construct(\phpbb\cache\service $cache)
 	{
 		$this->cache = $cache;
+	}
+
+	public function set_credentials(api_credentials $credentials): void
+	{
+		$this->credentials = $credentials;
 	}
 
 	/**
@@ -119,14 +125,12 @@ class equipment_parser
 			return $cached;
 		}
 
-		$game = $this->get_game_from_db();
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return '';
 		}
 
-		$ext_path = $this->get_ext_path();
-		$api = $this->create_battlenet($region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path);
+		$api = $this->credentials->create_battlenet('playable-data', $region);
 		if (!isset($api->static_data))
 		{
 			return '';
@@ -155,18 +159,6 @@ class equipment_parser
 		return $icon_url;
 	}
 
-	protected function create_battlenet(string $region, string $apikey, string $locale, string $privkey, string $ext_path): battlenet
-	{
-		return new battlenet('playable-data', $region, $apikey, $locale, $privkey, $ext_path, $this->cache, 3600, 'retail');
-	}
-
-	protected function get_ext_path(): string
-	{
-		global $phpbb_container;
-		$ext_manager = $phpbb_container->get('ext.manager');
-		return $ext_manager->get_extension_path('avathar/bbguild', true);
-	}
-
 	/**
 	 * Colon-join the nested item ids of a list (sockets / set items).
 	 *
@@ -185,35 +177,5 @@ class equipment_parser
 			}
 		}
 		return implode(':', $ids);
-	}
-
-	protected function get_game_from_db()
-	{
-		try
-		{
-			global $phpbb_container;
-			$user = $phpbb_container->get('user');
-			$phpbb_container->get('language')->add_lang('admin', 'avathar/bbguild');
-
-			$game = new \avathar\bbguild\model\games\game(
-				$phpbb_container->get('dbal.conn'),
-				$phpbb_container->get('cache.driver'),
-				$phpbb_container->get('config'),
-				$user,
-				$phpbb_container->get('ext.manager'),
-				$phpbb_container->getParameter('avathar.bbguild.tables.bb_classes'),
-				$phpbb_container->getParameter('avathar.bbguild.tables.bb_races'),
-				$phpbb_container->getParameter('avathar.bbguild.tables.bb_language'),
-				$phpbb_container->getParameter('avathar.bbguild.tables.bb_factions'),
-				$phpbb_container->getParameter('avathar.bbguild.tables.bb_games')
-			);
-			$game->game_id = 'wow';
-			$game->get_game();
-			return $game;
-		}
-		catch (\Exception $e)
-		{
-			return null;
-		}
 	}
 }

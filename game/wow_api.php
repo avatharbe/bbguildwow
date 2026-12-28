@@ -18,8 +18,6 @@
 namespace avathar\bbguildwow\game;
 
 use avathar\bbguild\model\games\game_api_interface;
-use avathar\bbguildwow\api\battlenet;
-use avathar\bbguildwow\model\achievement;
 use phpbb\language\language;
 
 class wow_api implements game_api_interface
@@ -42,20 +40,8 @@ class wow_api implements game_api_interface
 	/** @var string */
 	private $guild_wow_table;
 
-	/** @var string */
-	private $bb_players_table;
-
-	/** @var string */
-	private $bb_ranks_table;
-
-	/** @var \phpbb\filesystem\filesystem */
-	private $filesystem;
-
 	/** @var language|null */
 	private $language;
-
-	/** @var achievement|null */
-	private $achievement_model;
 
 	/** @var emblem_renderer|null */
 	private $emblem_renderer;
@@ -72,14 +58,14 @@ class wow_api implements game_api_interface
 	/** @var activity_sync|null */
 	private $activity_sync;
 
-	public function __construct(\phpbb\cache\service $cache, \phpbb\db\driver\driver_interface $db, $guild_wow_table, $bb_players_table, $bb_ranks_table, \phpbb\filesystem\filesystem $filesystem)
+	/** @var api_credentials|null */
+	private $credentials;
+
+	public function __construct(\phpbb\cache\service $cache, \phpbb\db\driver\driver_interface $db, $guild_wow_table)
 	{
 		$this->cache = $cache;
 		$this->db = $db;
 		$this->guild_wow_table = $guild_wow_table;
-		$this->bb_players_table = $bb_players_table;
-		$this->bb_ranks_table = $bb_ranks_table;
-		$this->filesystem = $filesystem;
 	}
 
 	public function set_language(language $language): void
@@ -87,9 +73,9 @@ class wow_api implements game_api_interface
 		$this->language = $language;
 	}
 
-	public function set_achievement_model(achievement $achievement_model): void
+	public function set_credentials(api_credentials $credentials): void
 	{
-		$this->achievement_model = $achievement_model;
+		$this->credentials = $credentials;
 	}
 
 	public function set_emblem_renderer(emblem_renderer $renderer): void
@@ -136,26 +122,6 @@ class wow_api implements game_api_interface
 		return $args ? vsprintf($fallback, $args) : $fallback;
 	}
 
-	// ───────── API factory ─────────
-
-	/**
-	 * Create a Battle.net API facade.
-	 *
-	 * @param string $api      One of battlenet's supported API types
-	 * @param string $region
-	 * @param string $apikey
-	 * @param string $locale
-	 * @param string $privkey
-	 * @param string $ext_path
-	 * @param int    $cache_ttl
-	 * @param string $edition
-	 * @return battlenet
-	 */
-	protected function create_battlenet(string $api, string $region, string $apikey, string $locale, string $privkey, string $ext_path = '', int $cache_ttl = 3600, string $edition = 'retail'): battlenet
-	{
-		return new battlenet($api, $region, $apikey, $locale, $privkey, $ext_path, $this->cache, $cache_ttl, $edition);
-	}
-
 	// ───────── Utility helpers ─────────
 
 	/**
@@ -180,20 +146,16 @@ class wow_api implements game_api_interface
 	 */
 	public function fetch_guild_data(string $guild_name, string $realm, string $region, array $params)
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
 		$realm_slug = self::to_slug($realm);
 		$name_slug = self::to_slug($guild_name);
 		$edition = isset($params['edition']) ? $params['edition'] : 'retail';
 
-		$api = $this->create_battlenet('guild', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('guild', $region, 3600, $edition);
 		$guild_data = $api->guild->getGuild($realm_slug, $name_slug);
 		unset($api);
 
@@ -210,7 +172,7 @@ class wow_api implements game_api_interface
 
 		if (in_array('members', $params))
 		{
-			$api = $this->create_battlenet('guild', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+			$api = $this->credentials->create_battlenet('guild', $region, 3600, $edition);
 			$roster_data = $api->guild->getRoster($realm_slug, $name_slug);
 			unset($api);
 
@@ -224,7 +186,7 @@ class wow_api implements game_api_interface
 		$result['_realm'] = $realm;
 		$result['_realm_slug'] = $realm_slug;
 		$result['_edition'] = $edition;
-		$result['_locale'] = $game->get_apilocale();
+		$result['_locale'] = $this->credentials->get_locale();
 
 		return $result;
 	}
@@ -240,19 +202,15 @@ class wow_api implements game_api_interface
 	 */
 	public function fetch_guild_activity(string $guild_name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
 		$realm_slug = self::to_slug($realm);
 		$name_slug = self::to_slug($guild_name);
 
-		$api = $this->create_battlenet('guild', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('guild', $region, 3600, $edition);
 		$activity_data = $api->guild->getActivity($realm_slug, $name_slug);
 		unset($api);
 
@@ -398,18 +356,14 @@ class wow_api implements game_api_interface
 	 */
 	public function fetch_character_data(string $name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
 		$realm_slug = self::to_slug($realm);
 
-		$api = $this->create_battlenet('character', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 		$data = $api->character->getCharacter($realm_slug, $name);
 		unset($api);
 
@@ -456,16 +410,12 @@ class wow_api implements game_api_interface
 
 	public function fetch_character_stats(string $name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('character', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 		$data = $api->character->getCharacterStatistics(self::to_slug($realm), $name);
 		unset($api);
 
@@ -479,16 +429,12 @@ class wow_api implements game_api_interface
 
 	public function fetch_character_professions(string $name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('character', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 		$data = $api->character->getCharacterProfessions(self::to_slug($realm), $name);
 		unset($api);
 
@@ -502,16 +448,12 @@ class wow_api implements game_api_interface
 
 	public function fetch_character_talents(string $name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('character', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 		$data = $api->character->getCharacterSpecializations(self::to_slug($realm), $name);
 		unset($api);
 
@@ -525,16 +467,12 @@ class wow_api implements game_api_interface
 
 	public function fetch_mythic_keystone_profile(string $name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('character', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 		$data = $api->character->getMythicKeystoneProfile(self::to_slug($realm), $name);
 		unset($api);
 
@@ -548,16 +486,12 @@ class wow_api implements game_api_interface
 
 	public function fetch_pvp_summary(string $name, string $realm, string $region, string $edition = 'retail')
 	{
-		global $phpbb_container;
-
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
+		if (!$this->credentials || !$this->credentials->is_configured())
 		{
 			return false;
 		}
 
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('character', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
 		$data = $api->character->getPvPSummary(self::to_slug($realm), $name);
 		unset($api);
 
@@ -571,166 +505,40 @@ class wow_api implements game_api_interface
 
 	// ───────── Sync delegates (to character_sync_service) ─────────
 
-	public function sync_portraits(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_portraits(int $guild_id, string $region, string $edition = 'retail'): array
 	{
-		return $this->character_sync_service->sync_portraits($guild_id, $region, $apikey, $locale, $privkey, $edition);
+		return $this->character_sync_service->sync_portraits($guild_id, $region, $edition);
 	}
 
-	public function sync_specs(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_specs(int $guild_id, string $region, string $edition = 'retail'): array
 	{
-		return $this->character_sync_service->sync_specs($guild_id, $region, $apikey, $locale, $privkey, $edition);
+		return $this->character_sync_service->sync_specs($guild_id, $region, $edition);
 	}
 
-	public function sync_equipment(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_equipment(int $guild_id, string $region, string $edition = 'retail'): array
 	{
-		return $this->character_sync_service->sync_equipment($guild_id, $region, $apikey, $locale, $privkey, $edition);
+		return $this->character_sync_service->sync_equipment($guild_id, $region, $edition);
 	}
 
-	public function sync_achievements(int $guild_id, string $region, string $apikey, string $locale, string $privkey, string $edition = 'retail'): array
+	public function sync_achievements(int $guild_id, string $region, string $edition = 'retail'): array
 	{
-		return $this->character_sync_service->sync_achievements($guild_id, $region, $apikey, $locale, $privkey, $edition);
+		return $this->character_sync_service->sync_achievements($guild_id, $region, $edition);
 	}
 
+	/*
+	 * Sync character delegate
+	 */
 	public function sync_character(array $player_row): bool
 	{
 		return $this->character_sync_service->sync_character($player_row);
 	}
 
-	// ───────── Equipment parser delegate ─────────
-
+	/*
+	 * Equipment parser delegate
+	 */
 	public function parse_equipped_item(array $item): array
 	{
 		return $this->equipment_parser->parse_equipped_item($item);
 	}
 
-	// ───────── Static data lookups ─────────
-
-	public function get_playable_classes(string $region, string $edition = 'retail'): array
-	{
-		$cache_key = self::CACHE_KEY_CLASSES . '_' . $edition . '_' . $region;
-		$cached = $this->cache->get($cache_key);
-		if ($cached !== false)
-		{
-			return $cached;
-		}
-
-		global $phpbb_container;
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
-		{
-			return array();
-		}
-
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('playable-data', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
-		$data = $api->static_data->getPlayableClasses();
-		unset($api);
-
-		$map = array();
-		if (isset($data['response']['classes']))
-		{
-			foreach ($data['response']['classes'] as $class)
-			{
-				if (isset($class['id']) && isset($class['name']))
-				{
-					$map[(int) $class['id']] = $class['name'];
-				}
-			}
-		}
-
-		if (!empty($map))
-		{
-			$this->cache->put($cache_key, $map, self::STATIC_CACHE_TTL);
-		}
-
-		return $map;
-	}
-
-	public function get_playable_races(string $region, string $edition = 'retail'): array
-	{
-		$cache_key = self::CACHE_KEY_RACES . '_' . $edition . '_' . $region;
-		$cached = $this->cache->get($cache_key);
-		if ($cached !== false)
-		{
-			return $cached;
-		}
-
-		global $phpbb_container;
-		$game = $this->get_game_from_db($phpbb_container);
-		if (!$game || trim($game->getApikey()) == '')
-		{
-			return array();
-		}
-
-		$ext_path = $this->get_ext_path($phpbb_container);
-		$api = $this->create_battlenet('playable-data', $region, $game->getApikey(), $game->get_apilocale(), $game->get_privkey(), $ext_path, 3600, $edition);
-		$data = $api->static_data->getPlayableRaces();
-		unset($api);
-
-		$map = array();
-		if (isset($data['response']['races']))
-		{
-			foreach ($data['response']['races'] as $race)
-			{
-				if (isset($race['id']) && isset($race['name']))
-				{
-					$map[(int) $race['id']] = $race['name'];
-				}
-			}
-		}
-
-		if (!empty($map))
-		{
-			$this->cache->put($cache_key, $map, self::STATIC_CACHE_TTL);
-		}
-
-		return $map;
-	}
-
-	// ───────── Credential loading ─────────
-
-	/**
-	 * Load WoW game record from the database to get API credentials.
-	 *
-	 * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-	 * @return \avathar\bbguild\model\games\game|null
-	 */
-	protected function get_game_from_db($container)
-	{
-		try
-		{
-			$user = $container->get('user');
-			$container->get('language')->add_lang('admin', 'avathar/bbguild');
-
-			$game = new \avathar\bbguild\model\games\game(
-				$container->get('dbal.conn'),
-				$container->get('cache.driver'),
-				$container->get('config'),
-				$user,
-				$container->get('ext.manager'),
-				$container->getParameter('avathar.bbguild.tables.bb_classes'),
-				$container->getParameter('avathar.bbguild.tables.bb_races'),
-				$container->getParameter('avathar.bbguild.tables.bb_language'),
-				$container->getParameter('avathar.bbguild.tables.bb_factions'),
-				$container->getParameter('avathar.bbguild.tables.bb_games')
-			);
-			$game->game_id = 'wow';
-			$game->get_game();
-			return $game;
-		}
-		catch (\Exception $e)
-		{
-			return null;
-		}
-	}
-
-	/**
-	 * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-	 * @return string
-	 */
-	protected function get_ext_path($container)
-	{
-		$ext_manager = $container->get('ext.manager');
-		return $ext_manager->get_extension_path('avathar/bbguild', true);
-	}
 }
