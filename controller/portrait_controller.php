@@ -276,19 +276,21 @@ class portrait_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
-		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$game_id = !empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow';
+		$edition = wow_provider::edition_from_game_id($game_id);
+		$game_id_condition = "game_id = '" . $this->db->sql_escape($game_id) . "'";
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1';
+			' AND ' . $game_id_condition . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
+			' AND ' . $game_id_condition . ' AND player_status = 1' .
 			" AND (player_spec = '' OR player_spec IS NULL)";
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
@@ -308,7 +310,7 @@ class portrait_controller
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
+			' AND ' . $game_id_condition . ' AND player_status = 1' .
 			" AND (player_spec = '' OR player_spec IS NULL)";
 		$result = $this->db->sql_query($sql);
 		$remaining_after = (int) $this->db->sql_fetchfield('remaining');
@@ -396,19 +398,21 @@ class portrait_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
-		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$game_id = !empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow';
+		$edition = wow_provider::edition_from_game_id($game_id);
+		$game_id_condition = "game_id = '" . $this->db->sql_escape($game_id) . "'";
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1';
+			' AND ' . $game_id_condition . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
+			' AND ' . $game_id_condition . ' AND player_status = 1' .
 			" AND (player_portrait_url = '' OR player_portrait_url IS NULL OR player_portrait_url LIKE 'http%')";
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
@@ -434,7 +438,7 @@ class portrait_controller
 		// Recount remaining
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
+			' AND ' . $game_id_condition . ' AND player_status = 1' .
 			" AND (player_portrait_url = '' OR player_portrait_url IS NULL OR player_portrait_url LIKE 'http%')";
 		$result = $this->db->sql_query($sql);
 		$remaining_after = (int) $this->db->sql_fetchfield('remaining');
@@ -518,20 +522,23 @@ class portrait_controller
 
 		$equipment_table = $phpbb_container->getParameter('avathar.bbguildwow.tables.bb_player_equipment');
 		$stale_threshold = time() - 86400;
+		$game_id_escaped = $this->db->sql_escape($guild_row['game_id']);
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1';
+			" AND game_id = '" . $game_id_escaped . "' AND player_status = 1";
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
+
+		$game_id_sql = "p.game_id = '" . $game_id_escaped . "'";
 
 		$sql = 'SELECT COUNT(DISTINCT p.player_id) AS remaining FROM ' . $this->players_table . ' p
 			LEFT JOIN ' . $equipment_table . ' e
 				ON e.player_id = p.player_id AND e.slot_type = \'HEAD\'
 			WHERE p.player_guild_id = ' . $guild_id . '
-				AND p.game_id = \'wow\' AND p.player_status = 1
+				AND ' . $game_id_sql . ' AND p.player_status = 1
 				AND (e.player_id IS NULL OR e.last_update < ' . $stale_threshold . ')';
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
@@ -554,7 +561,7 @@ class portrait_controller
 			LEFT JOIN ' . $equipment_table . ' e
 				ON e.player_id = p.player_id AND e.slot_type = \'HEAD\'
 			WHERE p.player_guild_id = ' . $guild_id . '
-				AND p.game_id = \'wow\' AND p.player_status = 1
+				AND ' . $game_id_sql . ' AND p.player_status = 1
 				AND (e.player_id IS NULL OR e.last_update < ' . $stale_threshold . ')';
 		$result = $this->db->sql_query($sql);
 		$remaining_after = (int) $this->db->sql_fetchfield('remaining');

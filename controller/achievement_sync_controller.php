@@ -145,7 +145,9 @@ class achievement_sync_controller
 			return $guild;
 		}
 
-		$this->achievement_sync->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
+		$game_id = $guild->getGameId();
+		$this->achievement_sync->setEdition(wow_provider::edition_from_game_id($game_id));
+		$game_id_condition = "game_id = '" . $this->db->sql_escape($game_id) . "'";
 
 		try
 		{
@@ -158,13 +160,13 @@ class achievement_sync_controller
 
 		// Count achievements still without a category
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->achievement_table .
-			" WHERE game_id = 'wow' AND category_id = 0";
+			' WHERE ' . $game_id_condition . ' AND category_id = 0';
 		$result = $this->db->sql_query($sql);
 		$remaining = (int) $this->db->sql_fetchfield('remaining');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->achievement_table .
-			" WHERE game_id = 'wow'";
+			' WHERE ' . $game_id_condition;
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
@@ -217,7 +219,9 @@ class achievement_sync_controller
 			return $guild;
 		}
 
-		$this->achievement_sync->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
+		$game_id = $guild->getGameId();
+		$this->achievement_sync->setEdition(wow_provider::edition_from_game_id($game_id));
+		$game_id_condition = "game_id = '" . $this->db->sql_escape($game_id) . "'";
 
 		try
 		{
@@ -235,13 +239,13 @@ class achievement_sync_controller
 		// soon as every row has SOME detail, cutting the JS polling loop
 		// short with thousands of rows still missing just their icon.
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->achievement_table .
-			" WHERE game_id = 'wow' AND icon = ''";
+			' WHERE ' . $game_id_condition . " AND icon = ''";
 		$result = $this->db->sql_query($sql);
 		$remaining = (int) $this->db->sql_fetchfield('remaining');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->achievement_table .
-			" WHERE game_id = 'wow'";
+			' WHERE ' . $game_id_condition;
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
@@ -303,21 +307,22 @@ class achievement_sync_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $this->credentials->get_default_region();
-		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
-		$wow_sql = wow_provider::wow_game_id_sql();
+		$game_id = !empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow';
+		$edition = wow_provider::edition_from_game_id($game_id);
+		$game_id_condition = "game_id = '" . $this->db->sql_escape($game_id) . "'";
 
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			' AND ' . $wow_sql . ' AND player_status = 1';
+			' AND ' . $game_id_condition . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table . ' p
-			WHERE p.player_guild_id = ' . $guild_id . '
-				AND ' . wow_provider::wow_game_id_sql('p.game_id') . ' AND p.player_status = 1
+			WHERE p.player_guild_id = ' . $guild_id . "
+				AND p.game_id = '" . $this->db->sql_escape($game_id) . "' AND p.player_status = 1
 				AND NOT EXISTS (
-					SELECT 1 FROM ' . $this->achievement_track_table . ' ac WHERE ac.player_id = p.player_id
+					SELECT 1 FROM " . $this->achievement_track_table . ' ac WHERE ac.player_id = p.player_id
 				)';
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
