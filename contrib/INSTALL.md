@@ -3,8 +3,8 @@
 ## Prerequisites
 
 1. **phpBB 3.3.0+** installed and working
-2. **bbGuild core** (`avathar/bbguild`) installed and enabled
-3. **PHP 7.4+** with cURL and GD extensions
+2. **bbGuild core** (`avathar/bbguild`) >= 2.2.0-rc1 installed and enabled
+3. **PHP 8.1+** with cURL extension
 
 ## Step 1: Install the Extension
 
@@ -12,12 +12,15 @@
    ```
    /ext/avathar/bbguildwow/
    ```
-2. Verify the file structure — you should have:
+2. Verify the file structure — you should have at minimum:
    ```
    ext/avathar/bbguildwow/
    ├── composer.json
    ├── ext.php
-   ├── config/services.yml
+   ├── config/
+   │   ├── services.yml
+   │   ├── routing.yml
+   │   └── tables.yml
    ├── game/
    │   ├── wow_provider.php
    │   ├── wow_installer.php
@@ -25,10 +28,7 @@
    └── api/
        ├── battlenet.php
        ├── battlenet_resource.php
-       ├── battlenet_character.php
-       ├── battlenet_guild.php
-       ├── battlenet_realm.php
-       └── battlenet_achievement.php
+       └── ...
    ```
 
 3. Navigate to **ACP > Customise > Manage extensions**.
@@ -102,5 +102,5 @@ The Battle.net API enables automatic guild member synchronization, character por
 - See [BATTLENET_API.md](BATTLENET_API.md) for known API issues and error codes.
 
 ### Class/race images not showing
-- Images currently reside in the bbGuild core extension at `ext/avathar/bbguild/images/`.
-- Verify bbGuild core is enabled and its images directory is intact.
+- Class and race images are in `ext/avathar/bbguildwow/images/` (class_images, race_images, roster_classes).
+- Verify the extension directory is complete and the images subdirectories are intact.

@@ -75,12 +75,12 @@ bbGuild will automatically mark the guild's armory as disabled when it receives 
 
 ### Character portraits are not loading
 
-Portrait URLs are generated using Blizzard's CDN:
-```
-https://render.worldofwarcraft.com/character/{region}/{thumbnail}
-```
+Portraits are fetched from the Battle.net Character Media API and stored locally in phpBB's `files/bbguildwow/portraits/` directory. They're served through the asset controller route (`/bbguildwow/portrait/{player_id}`), not directly from the filesystem.
 
-If portraits are broken, check that the thumbnail path in the API response is valid.
+If portraits are broken, check:
+1. The `files/bbguildwow/portraits/` directory exists and is writable by the web server
+2. Your Battle.net API credentials are valid
+3. Run a portrait sync from the ACP guild edit page
 
 ---
 
@@ -88,38 +88,43 @@ If portraits are broken, check that the thumbnail path in the API response is va
 
 ### What classes are included?
 
-All 13 WoW classes as of Legion (patch 7.x):
+All 13 WoW classes:
 
 | ID | Class | Armor | Color |
 |----|-------|-------|-------|
-| 1 | Warrior | Plate | #c69b6d |
-| 2 | Paladin | Plate | #f48cba |
-| 3 | Hunter | Mail | #aad372 |
-| 4 | Rogue | Leather | #fff468 |
-| 5 | Priest | Cloth | #f0ebe0 |
-| 6 | Death Knight | Plate | #c41e3b |
-| 7 | Shaman | Mail | #2359ff |
-| 8 | Mage | Cloth | #68ccef |
-| 9 | Warlock | Cloth | #9382c9 |
-| 10 | Monk | Leather | #00ffba |
-| 11 | Druid | Leather | #ff7c0a |
-| 12 | Demon Hunter | Leather | #A330C3 |
+| 1 | Warrior | Plate | #C69B6D |
+| 2 | Paladin | Plate | #F48CBA |
+| 3 | Hunter | Mail | #AAD372 |
+| 4 | Rogue | Leather | #FFF468 |
+| 5 | Priest | Cloth | #FFFFFF |
+| 6 | Death Knight | Plate | #C41E3A |
+| 7 | Shaman | Mail | #0070DD |
+| 8 | Mage | Cloth | #3FC7EB |
+| 9 | Warlock | Cloth | #8788EE |
+| 10 | Monk | Leather | #00FF98 |
+| 11 | Druid | Leather | #FF7C0A |
+| 12 | Demon Hunter | Leather | #A330C9 |
+| 13 | Evoker | Mail | #33937F |
 
-**Note:** Evoker (class 13, added in Dragonflight) is not yet included. It will be added in a future update.
+Classic editions install a filtered subset (e.g. Classic Era omits Death Knight, Monk, Demon Hunter, and Evoker).
 
 ### What races are included?
 
-15 races across both factions:
+All current WoW races across both factions (Retail edition installs the full set):
 
-**Alliance:** Human, Dwarf, Night Elf, Gnome, Draenei, Worgen, Pandaren (Alliance)
+**Alliance:** Human, Dwarf, Night Elf, Gnome, Draenei, Worgen, Pandaren, Void Elf, Lightforged Draenei, Dark Iron Dwarf, Kul Tiran, Mechagnome, Dracthyr, Earthen
 
-**Horde:** Orc, Undead, Tauren, Troll, Blood Elf, Goblin, Pandaren (Horde)
+**Horde:** Orc, Undead, Tauren, Troll, Blood Elf, Goblin, Pandaren, Nightborne, Highmountain Tauren, Zandalari Troll, Mag'har Orc, Vulpera, Dracthyr, Earthen
 
-**Note:** Allied races (Void Elf, Lightforged Draenei, Dark Iron Dwarf, Kul Tiran, Mechagnome, Nightborne, Highmountain Tauren, Mag'har Orc, Zandalari Troll, Vulpera, Dracthyr) are not yet included. They will be added in a future update.
+**Neutral:** Haranir
+
+**Forever edition** additionally includes High Order Skyborne and Windshaper Skyborne.
+
+Classic editions install a filtered subset matching the classes and races available in that game version.
 
 ### What languages are class/race names available in?
 
-English (en), French (fr), German (de), and Italian (it). The language used depends on the `bbguild_lang` configuration setting in bbGuild core.
+English (en), French (fr), German (de), Italian (it), Spanish (es_x_tu), Dutch (nl), and Polish (pl). The language used depends on the user's phpBB language preference.
 
 ### Can I add custom classes or races?
 

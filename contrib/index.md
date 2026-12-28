@@ -75,9 +75,6 @@ The API client uses OAuth 2.0 Client Credentials Grant with the modern `api.bliz
 - Building a plugin for another game? This extension is the reference
   implementation — see **[Architecture](ARCHITECTURE.md)** for the
   plugin contract and structure.
-- Want the older Community API shape for reference? See
-  [Blizzard API — Retail](blizzard-api-retail.md) and
-  [Blizzard API — Classic](blizzard-api-classic.md).
 - Curious what's changed? Check the **[Changelog](CHANGELOG.md)**.
 
 ## Contributing

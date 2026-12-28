@@ -35,8 +35,6 @@ nav:
   - Architecture: ARCHITECTURE.md
   - Battle.net API: BATTLENET_API.md
   - FAQ: FAQ.md
-  - Blizzard API (Retail): blizzard-api-retail.md
-  - Blizzard API (Classic): blizzard-api-classic.md
   - Changelog: CHANGELOG.md
 
 exclude_docs: |

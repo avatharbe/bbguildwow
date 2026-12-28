@@ -30,22 +30,34 @@ DROP TABLE IF EXISTS phpbb_bb_player_item_stat;
 DROP TABLE IF EXISTS phpbb_bb_guild_wow;
 
 -- ----------------------------------------------------------------------------
--- 2. Remove WoW game data from core tables
+-- 2. Remove WoW game data from core tables (all editions)
 -- ----------------------------------------------------------------------------
 
-DELETE FROM phpbb_bb_language WHERE game_id = 'wow';
-DELETE FROM phpbb_bb_classes WHERE game_id = 'wow';
-DELETE FROM phpbb_bb_races WHERE game_id = 'wow';
-DELETE FROM phpbb_bb_factions WHERE game_id = 'wow';
-DELETE FROM phpbb_bb_gameroles WHERE game_id = 'wow';
-DELETE FROM phpbb_bb_players WHERE game_id = 'wow';
-DELETE FROM phpbb_bb_games WHERE game_id = 'wow';
+DELETE FROM phpbb_bb_specializations WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_language WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_classes WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_races WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_factions WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_gameroles WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_players WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+DELETE FROM phpbb_bb_games WHERE game_id = 'wow' OR game_id LIKE 'wow\_%';
+
+-- Remove API-sourced activity feed entries from bb_news
+DELETE FROM phpbb_bb_news WHERE news_source = 'api';
 
 -- ----------------------------------------------------------------------------
 -- 3. phpBB config entries
 -- ----------------------------------------------------------------------------
 
-DELETE FROM phpbb_config WHERE config_name = 'bbguild_show_achiev';
+DELETE FROM phpbb_config WHERE config_name IN (
+    'bbguild_show_achiev',
+    'bbguild_achiev_hide_empty',
+    'bbguild_wow_sync_enabled',
+    'bbguild_wow_sync_interval',
+    'bbguild_wow_last_sync',
+    'bbguild_wow_last_sync_result',
+    'allow_avatar_bbguildwow_character'
+);
 
 -- ----------------------------------------------------------------------------
 -- 4. phpBB ACP modules
