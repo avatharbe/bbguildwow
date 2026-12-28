@@ -504,10 +504,6 @@ each other (e.g. `roster_sync` depends on `wow_api` for API calls, while
 
 ## 11. Risks and Technical Debt
 
-- **`get_playable_classes()` and `get_playable_races()` are unused** — they
-  fetch and cache static data from the Battle.net Playable Data API but
-  nothing in the extension calls them. Likely built for a planned dynamic
-  class/race resolution feature that never materialized.
 - **Achievement model complexity** — `achievement.php::syncCategories()`
   (CC 52) and `setAchievements()` (CC 45) are the highest-complexity methods
   in the extension; reasonable extraction candidates if revisited.
