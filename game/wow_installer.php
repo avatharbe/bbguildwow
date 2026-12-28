@@ -47,7 +47,7 @@ class wow_installer extends abstract_game_install
 	private const CLASSIC_CLASS_IDS = [0, 1, 2, 3, 4, 5, 7, 8, 9, 11];
 	private const CLASSIC_PLUS_DK_CLASS_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11];
 	private const CLASSIC_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11];
-	private const FOREVER_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 95, 96];
+	private const FOREVER_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 95, 96];
 	private const CLASSIC_PROG_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 22];
 
 	/** @return int[]|null Allowed class IDs for this edition, or null for retail (all classes). */
@@ -246,9 +246,9 @@ class wow_installer extends abstract_game_install
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 84, 'race_faction_id' => 2, 'image_female' => 'wow_earthen_female',             'image_male' => 'wow_earthen_male');
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 85, 'race_faction_id' => 1, 'image_female' => 'wow_earthen_female',             'image_male' => 'wow_earthen_male');
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 86, 'race_faction_id' => 0, 'image_female' => 'wow_haranir_female',             'image_male' => 'wow_haranir_male');
-		// Forever edition — Skyborne races (Alliance)
+		// Forever edition — Skyborne Elf races
 		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 95, 'race_faction_id' => 1, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
-		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 96, 'race_faction_id' => 1, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
+		$sql_ary[] = array('game_id' => $this->game_id, 'race_id' => 96, 'race_faction_id' => 2, 'image_female' => 'wow_skyborne_female',         'image_male' => 'wow_skyborne_male');
 
 		$allowed_races = $this->allowed_race_ids();
 		if ($allowed_races !== null)
