@@ -289,7 +289,7 @@ class character_stats_controller
 						'season_won'    => $season_won,
 						'season_lost'   => $season_lost,
 						'season_played' => $season_played,
-						'winrate'       => ($season_played > 0) ? round(($season_won / $season_played) * 100) : 0,
+						'winrate'       => ($season_played > 0) ? (int) floor(($season_won / $season_played) * 100) : 0,
 						'weekly_won'    => (int) ($raw['weekly_match_statistics']['won'] ?? 0),
 						'weekly_lost'   => (int) ($raw['weekly_match_statistics']['lost'] ?? 0),
 					);

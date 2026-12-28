@@ -35,6 +35,7 @@ class pvp_tab implements player_detail_tab_interface
 
 	private const BRACKETS = array('2v2', '3v3', 'rbg', 'shuffle', 'blitz');
 
+
 	private const PVP_TIERS = array(
 		1 => 'Unranked', 2 => 'Combatant I', 3 => 'Challenger I', 4 => 'Rival I', 5 => 'Duelist', 6 => 'Elite',
 		8 => 'Unranked', 9 => 'Combatant I', 11 => 'Challenger I', 12 => 'Rival I', 13 => 'Duelist', 14 => 'Elite',
@@ -154,7 +155,7 @@ class pvp_tab implements player_detail_tab_interface
 								'name'    => $map['world_map']['name'] ?? '',
 								'played'  => $played,
 								'won'     => $won,
-								'winrate' => ($played > 0) ? round(($won / $played) * 100) : 0,
+								'winrate' => ($played > 0) ? (int) floor(($won / $played) * 100) : 0,
 							);
 						}
 					}
@@ -167,26 +168,34 @@ class pvp_tab implements player_detail_tab_interface
 
 			foreach (self::BRACKETS as $bracket_id)
 			{
+				$bracket_data = array(
+					'id'           => $bracket_id,
+					'rating'       => 0,
+					'tier_id'      => 0,
+					'season_won'   => 0,
+					'season_lost'  => 0,
+					'weekly_won'   => 0,
+					'weekly_lost'  => 0,
+				);
+
 				try
 				{
 					$raw = $this->wow_api->fetch_pvp_bracket($row['player_name'], $row['player_realm'], $row['player_region'], $edition, $bracket_id);
 					if ($raw && isset($raw['rating']))
 					{
-						$tier_id = (int) ($raw['tier']['id'] ?? 0);
-						$brackets[] = array(
-							'id'           => $bracket_id,
-							'rating'       => (int) $raw['rating'],
-							'tier_id'      => $tier_id,
-							'season_won'   => (int) ($raw['season_match_statistics']['won'] ?? 0),
-							'season_lost'  => (int) ($raw['season_match_statistics']['lost'] ?? 0),
-							'weekly_won'   => (int) ($raw['weekly_match_statistics']['won'] ?? 0),
-							'weekly_lost'  => (int) ($raw['weekly_match_statistics']['lost'] ?? 0),
-						);
+						$bracket_data['rating']      = (int) $raw['rating'];
+						$bracket_data['tier_id']     = (int) ($raw['tier']['id'] ?? 0);
+						$bracket_data['season_won']  = (int) ($raw['season_match_statistics']['won'] ?? 0);
+						$bracket_data['season_lost'] = (int) ($raw['season_match_statistics']['lost'] ?? 0);
+						$bracket_data['weekly_won']  = (int) ($raw['weekly_match_statistics']['won'] ?? 0);
+						$bracket_data['weekly_lost'] = (int) ($raw['weekly_match_statistics']['lost'] ?? 0);
 					}
 				}
 				catch (\Throwable $e)
 				{
 				}
+
+				$brackets[] = $bracket_data;
 			}
 		}
 
@@ -195,13 +204,23 @@ class pvp_tab implements player_detail_tab_interface
 		foreach ($brackets as $b)
 		{
 			$season_played = $b['season_won'] + $b['season_lost'];
-			$winrate = ($season_played > 0) ? round(($b['season_won'] / $season_played) * 100) : 0;
+			$winrate = ($season_played > 0) ? (int) floor(($b['season_won'] / $season_played) * 100) : 0;
 
 			$tier_name = self::PVP_TIERS[$b['tier_id']] ?? '';
 			$tier_icon_id = self::TIER_ICONS[$tier_name] ?? '';
 			$tier_icon_url = $tier_icon_id
 				? 'https://render.worldofwarcraft.com/' . $region . '/icons/56/' . $tier_icon_id . '.jpg'
 				: '';
+
+			$has_rating = ($b['rating'] > 0 || $season_played > 0);
+
+			if (!$tier_icon_url)
+			{
+				$unranked_icon_id = self::TIER_ICONS['Unranked'] ?? '';
+				$tier_icon_url = $unranked_icon_id
+					? 'https://render.worldofwarcraft.com/' . $region . '/icons/56/' . $unranked_icon_id . '.jpg'
+					: '';
+			}
 
 			$this->template->assign_block_vars('pvp_bracket', array(
 				'BRACKET_ID'    => $b['id'],
@@ -210,6 +229,7 @@ class pvp_tab implements player_detail_tab_interface
 				'RATING'        => $b['rating'],
 				'TIER_NAME'     => $tier_name,
 				'TIER_ICON'     => $tier_icon_url,
+				'S_HAS_RATING'  => $has_rating,
 				'SEASON_WON'    => $b['season_won'],
 				'SEASON_LOST'   => $b['season_lost'],
 				'SEASON_PLAYED' => $season_played,
@@ -230,10 +250,10 @@ class pvp_tab implements player_detail_tab_interface
 		}
 
 		$this->template->assign_vars(array(
-			'WOW_PVP_HONOR_LEVEL'     => $honor_level,
-			'WOW_PVP_HONORABLE_KILLS' => $honorable_kills,
-			'S_WOW_PVP_HAS_BRACKETS'  => !empty($brackets),
-			'S_WOW_PVP_HAS_MAP_STATS' => !empty($map_stats),
+			'WOW_PVP_HONOR_LEVEL'      => $honor_level,
+			'WOW_PVP_HONORABLE_KILLS'  => $honorable_kills,
+			'S_WOW_PVP_HAS_BRACKETS'   => ($edition === 'retail'),
+			'S_WOW_PVP_HAS_MAP_STATS'  => !empty($map_stats),
 		));
 
 		return '@avathar_bbguildwow/portal/pvp_tab.html';

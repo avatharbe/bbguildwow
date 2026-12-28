@@ -858,6 +858,10 @@ h3.category {
     margin: 0 auto 6px;
 }
 
+.pvp-bracket-unranked {
+    opacity: 0.6;
+}
+
 .pvp-bracket-header {
     font-size: 14px;
     font-weight: 600;
