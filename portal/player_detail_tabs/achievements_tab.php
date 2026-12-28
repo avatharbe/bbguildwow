@@ -35,6 +35,7 @@
 namespace avathar\bbguildwow\portal\player_detail_tabs;
 
 use avathar\bbguild\portal\player_detail_tab_interface;
+use avathar\bbguildwow\game\wow_provider;
 use avathar\bbguildwow\model\achievement;
 use phpbb\language\language;
 use phpbb\template\template;
@@ -74,7 +75,7 @@ class achievements_tab implements player_detail_tab_interface
 
 	public function is_available(int $player_id, string $game_id): bool
 	{
-		return $game_id === 'wow';
+		return wow_provider::is_wow_game($game_id);
 	}
 
 	public function render(int $player_id): ?string

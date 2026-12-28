@@ -26,6 +26,7 @@ namespace avathar\bbguildwow\portal\player_detail_tabs;
 
 use avathar\bbguild\portal\player_detail_tab_interface;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\wow_provider;
 use phpbb\db\driver\driver_interface;
 use phpbb\template\template;
 
@@ -78,7 +79,7 @@ class talents_tab implements player_detail_tab_interface
 
 	public function is_available(int $player_id, string $game_id): bool
 	{
-		return $game_id === 'wow';
+		return wow_provider::is_wow_game($game_id);
 	}
 
 	public function render(int $player_id): ?string
@@ -96,7 +97,7 @@ class talents_tab implements player_detail_tab_interface
 			return null;
 		}
 
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
 
 		$loadout = null;
 		$spec_name = '';

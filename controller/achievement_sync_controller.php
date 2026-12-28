@@ -15,6 +15,7 @@ namespace avathar\bbguildwow\controller;
 
 use avathar\bbguildwow\model\achievement;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\wow_provider;
 use avathar\bbguild\model\admin\log;
 use avathar\bbguild\model\games\game;
 use avathar\bbguild\model\player\guilds;
@@ -145,7 +146,7 @@ class achievement_sync_controller
 
 		$this->achievement->setGame($game, 0);
 		$this->achievement->setGuildId($guild_id);
-		$this->achievement->setEdition($guild->getGameEdition());
+		$this->achievement->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
 
 		try
 		{
@@ -219,7 +220,7 @@ class achievement_sync_controller
 
 		$this->achievement->setGame($game, 0);
 		$this->achievement->setGuildId($guild_id);
-		$this->achievement->setEdition($guild->getGameEdition());
+		$this->achievement->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
 
 		try
 		{
@@ -311,20 +312,21 @@ class achievement_sync_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$wow_sql = wow_provider::wow_game_id_sql();
 
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1";
+			' AND ' . $wow_sql . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table . ' p
-			WHERE p.player_guild_id = ' . $guild_id . "
-				AND p.game_id = 'wow' AND p.player_status = 1
+			WHERE p.player_guild_id = ' . $guild_id . '
+				AND ' . wow_provider::wow_game_id_sql('p.game_id') . ' AND p.player_status = 1
 				AND NOT EXISTS (
-					SELECT 1 FROM " . $this->achievement_track_table . ' ac WHERE ac.player_id = p.player_id
+					SELECT 1 FROM ' . $this->achievement_track_table . ' ac WHERE ac.player_id = p.player_id
 				)';
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
@@ -382,7 +384,7 @@ class achievement_sync_controller
 		$row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$row || $row['game_id'] !== 'wow')
+		if (!$row || !wow_provider::is_wow_game($row['game_id']))
 		{
 			return new JsonResponse(array('error' => $this->language->lang('WOW_SYNC_GUILD_NOT_WOW'), 'done' => true), 400);
 		}

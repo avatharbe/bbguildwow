@@ -76,6 +76,11 @@ class wow_provider implements game_provider_interface, specialization_provider_i
 		return $edition === 'retail' ? 'wow' : 'wow_' . $edition;
 	}
 
+	public static function wow_game_id_sql(string $column = 'game_id'): string
+	{
+		return "($column = 'wow' OR $column LIKE 'wow\\_%')";
+	}
+
 	/**
 	 * @var language|null Set via set_language() — optional so the unit test
 	 *                    that constructs wow_provider directly (no DI

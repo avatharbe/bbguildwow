@@ -13,6 +13,7 @@
 namespace avathar\bbguildwow\controller;
 
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\wow_provider;
 use avathar\bbguild\model\admin\log;
 use phpbb\auth\auth;
 use phpbb\db\driver\driver_interface;
@@ -134,7 +135,7 @@ class portrait_controller
 		$guild_row = $this->db->sql_fetchrow($result);
 		$this->db->sql_freeresult($result);
 
-		if (!$guild_row || !\avathar\bbguildwow\game\wow_provider::is_wow_game($guild_row['game_id']))
+		if (!$guild_row || !wow_provider::is_wow_game($guild_row['game_id']))
 		{
 			$this->bbguildlog->log_insert(array(
 				'log_type'   => 'L_ERROR_ROSTER_SYNCED',
@@ -162,7 +163,7 @@ class portrait_controller
 		}
 
 		$region = !empty($guild_row['region']) ? $guild_row['region'] : $game_row['region'];
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id($guild_row['game_id']);
+		$edition = wow_provider::edition_from_game_id($guild_row['game_id']);
 
 		// Fetch guild data + roster
 		$params = array('members');
@@ -287,19 +288,19 @@ class portrait_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1";
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1" .
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
 			" AND (player_spec = '' OR player_spec IS NULL)";
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
@@ -320,7 +321,7 @@ class portrait_controller
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1" .
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
 			" AND (player_spec = '' OR player_spec IS NULL)";
 		$result = $this->db->sql_query($sql);
 		$remaining_after = (int) $this->db->sql_fetchfield('remaining');
@@ -415,19 +416,19 @@ class portrait_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1";
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);
 
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1" .
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
 			" AND (player_portrait_url = '' OR player_portrait_url IS NULL OR player_portrait_url LIKE 'http%')";
 		$result = $this->db->sql_query($sql);
 		$remaining_before = (int) $this->db->sql_fetchfield('remaining');
@@ -458,7 +459,7 @@ class portrait_controller
 		// Recount remaining
 		$sql = 'SELECT COUNT(*) AS remaining FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1" .
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1' .
 			" AND (player_portrait_url = '' OR player_portrait_url IS NULL OR player_portrait_url LIKE 'http%')";
 		$result = $this->db->sql_query($sql);
 		$remaining_after = (int) $this->db->sql_fetchfield('remaining');
@@ -544,7 +545,7 @@ class portrait_controller
 
 		$guild_name = $guild_row ? $guild_row['name'] : '(unknown)';
 		$region = (!empty($guild_row['region'])) ? $guild_row['region'] : $game_row['region'];
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow');
 
 		$equipment_table = $phpbb_container->getParameter('avathar.bbguildwow.tables.bb_player_equipment');
 		$stale_threshold = time() - 86400;
@@ -552,7 +553,7 @@ class portrait_controller
 		// Count total and remaining
 		$sql = 'SELECT COUNT(*) AS total FROM ' . $this->players_table .
 			' WHERE player_guild_id = ' . $guild_id .
-			" AND game_id = 'wow' AND player_status = 1";
+			' AND ' . wow_provider::wow_game_id_sql() . ' AND player_status = 1';
 		$result = $this->db->sql_query($sql);
 		$total = (int) $this->db->sql_fetchfield('total');
 		$this->db->sql_freeresult($result);

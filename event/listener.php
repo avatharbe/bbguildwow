@@ -14,6 +14,7 @@
 namespace avathar\bbguildwow\event;
 
 use avathar\bbguild\model\admin\asset_url_resolver;
+use avathar\bbguildwow\game\wow_provider;
 use phpbb\config\config;
 use phpbb\controller\helper;
 use phpbb\db\driver\driver_interface;
@@ -135,7 +136,7 @@ class listener implements EventSubscriberInterface
 		$game_id = isset($tpldata['GAME_ID']) ? $tpldata['GAME_ID'] : '';
 		$guild_id = isset($tpldata['GUILD_ID']) ? (int) $tpldata['GUILD_ID'] : 0;
 
-		if ($game_id !== 'wow' || $guild_id <= 0)
+		if (!wow_provider::is_wow_game($game_id) || $guild_id <= 0)
 		{
 			return;
 		}
@@ -449,7 +450,7 @@ class listener implements EventSubscriberInterface
 
 		$render_url = $this->asset_url_resolver->resolve_render_url((string) $row['player_render_url'], $player_id);
 
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
 
 		$this->template->assign_vars(array(
 			'WOW_PLAYER_SPEC'     => $spec,

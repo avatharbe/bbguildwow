@@ -2012,11 +2012,13 @@ class wow_api implements game_api_interface
 		$oldplayers = array();
 		$newplayers = array();
 
+		$guild_game_id = !empty($guild_row['game_id']) ? $guild_row['game_id'] : 'wow';
+
 		// Get existing players
 		$sql = 'SELECT player_name, player_id, player_realm FROM ' . $this->bb_players_table . '
-				WHERE player_guild_id = ' . (int) $guild_id . "
-				AND game_id = 'wow'
-				ORDER BY player_name ASC";
+				WHERE player_guild_id = ' . (int) $guild_id . '
+				AND ' . wow_provider::wow_game_id_sql() . '
+				ORDER BY player_name ASC';
 		$result = $this->db->sql_query($sql);
 		while ($row = $this->db->sql_fetchrow($result))
 		{
@@ -2069,7 +2071,7 @@ class wow_api implements game_api_interface
 					'player_achiev'       => 0,
 					'player_armory_url'   => $armory_url,
 					'phpbb_user_id'       => 0,
-					'game_id'             => 'wow',
+					'game_id'             => $guild_game_id,
 					'player_portrait_url' => '',
 					'player_title'        => '',
 					'last_update'         => time(),

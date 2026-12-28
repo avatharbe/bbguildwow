@@ -14,6 +14,7 @@ namespace avathar\bbguildwow\portal\player_detail_tabs;
 
 use avathar\bbguild\portal\player_detail_tab_interface;
 use avathar\bbguildwow\game\wow_api;
+use avathar\bbguildwow\game\wow_provider;
 use phpbb\db\driver\driver_interface;
 use phpbb\template\template;
 
@@ -66,10 +67,8 @@ class pvp_tab implements player_detail_tab_interface
 
 	public function is_available(int $player_id, string $game_id): bool
 	{
-		// Deliberately hidden for the 2.1.0 release: honor-level-only is
-		// too thin to ship as a real tab. Re-enable (drop back to
-		// `return $game_id === 'wow';`) once #23 (bracket ratings) lands
-		// -- milestoned 2.2.0.
+		// Deliberately hidden: honor-level-only is too thin to ship as a
+		// real tab. Re-enable once #23 (bracket ratings) lands.
 		return false;
 	}
 
@@ -88,7 +87,7 @@ class pvp_tab implements player_detail_tab_interface
 			return null;
 		}
 
-		$edition = \avathar\bbguildwow\game\wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
+		$edition = wow_provider::edition_from_game_id(!empty($row['guild_game_id']) ? $row['guild_game_id'] : 'wow');
 		$honor_level = 0;
 
 		if ($edition === 'retail')

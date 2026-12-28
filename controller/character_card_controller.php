@@ -14,6 +14,7 @@ namespace avathar\bbguildwow\controller;
 
 use avathar\bbguildwow\game\character_metrics;
 use avathar\bbguildwow\game\class_colours;
+use avathar\bbguildwow\game\wow_provider;
 use phpbb\auth\auth;
 use phpbb\config\config;
 use phpbb\controller\helper;
@@ -99,7 +100,7 @@ class character_card_controller
 		}
 
 		$row = $this->load_player($player_id);
-		if (!$row || ($row['game_id'] ?? '') !== 'wow')
+		if (!$row || !wow_provider::is_wow_game($row['game_id'] ?? ''))
 		{
 			return new Response('', 404);
 		}

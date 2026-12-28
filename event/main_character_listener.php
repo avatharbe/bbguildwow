@@ -13,6 +13,7 @@ namespace avathar\bbguildwow\event;
 use avathar\bbguild\model\admin\asset_url_resolver;
 use avathar\bbguildwow\game\character_metrics;
 use avathar\bbguildwow\game\class_colours;
+use avathar\bbguildwow\game\wow_provider;
 use avathar\bbguildwow\sync\character_sync_handler;
 use phpbb\controller\helper;
 use phpbb\path_helper;
@@ -94,7 +95,7 @@ class main_character_listener implements EventSubscriberInterface
 	public function on_display($event)
 	{
 		$player_row = $event['player_row'];
-		if (($player_row['game_id'] ?? '') !== 'wow')
+		if (!wow_provider::is_wow_game($player_row['game_id'] ?? ''))
 		{
 			return;
 		}
