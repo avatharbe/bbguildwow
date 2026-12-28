@@ -119,6 +119,8 @@ ext/avathar/bbguildwow/
 │   ├── activity_sync.php            # Guild activity feed sync (~170 LOC)
 │   ├── equipment_parser.php         # Item parsing + icon resolution (~230 LOC)
 │   ├── emblem_renderer.php          # Guild crest GD rendering (~110 LOC)
+│   ├── achievement_repository.php   # Achievement DB queries (~250 LOC)
+│   ├── achievement_sync.php         # Achievement Battle.net sync (~450 LOC)
 │   ├── character_metrics.php        # Achievement points + item level queries
 │   └── class_colours.php            # WoW class colour hex codes
 ├── api/                             # Battle.net API SDK
@@ -149,7 +151,7 @@ ext/avathar/bbguildwow/
 ├── sync/
 │   └── character_sync_handler.php   # character_sync_interface implementation
 ├── model/
-│   └── achievement.php              # Achievement data model
+│   └── achievement.php              # Achievement entity (properties, getters, setters)
 ├── portal/
 │   ├── modules/                     # Portal blocks (achievements, guild_news)
 │   └── player_detail_tabs/          # PvP, Talents, Raid progression, Achievements
@@ -182,21 +184,40 @@ flowchart TD
     CSS["character_sync_service<br/>~700 LOC"]
     EP["equipment_parser<br/>~230 LOC"]
     ER["emblem_renderer<br/>~110 LOC"]
+    ACHSYNC["achievement_sync<br/>~450 LOC"]
+    ACHREPO["achievement_repository<br/>~250 LOC"]
+    ACHENT["model/achievement<br/>entity"]
 
     CREDS -- set_credentials --> WAPI
     CREDS -- set_credentials --> CSS
     CREDS -- set_credentials --> EP
     CREDS -- set_credentials --> ER
+    CREDS -- set_credentials --> ACHSYNC
     WAPI -- set_roster_sync --> RS
     WAPI -- set_activity_sync --> AS
     WAPI -- set_character_sync_service --> CSS
     WAPI -- set_equipment_parser --> EP
     WAPI -- set_emblem_renderer --> ER
+    CSS -- set_achievement_sync --> ACHSYNC
+    ACHREPO -- returns --> ACHENT
 ```
 
 Each service class owns its own dependencies and can be tested
 independently. The delegation is transparent — all public method signatures
 on `wow_api` are unchanged, so no external caller needs modification.
+
+**Achievement class split (#66):** The former `model/achievement.php` God
+class (~1,983 LOC) was split into three:
+
+| Class | Responsibility |
+|---|---|
+| `model/achievement` | Pure entity — properties, getters, setters, `from_row()` factory |
+| `game/achievement_repository` | DB reads — tree queries, category progress, tracked achievements |
+| `game/achievement_sync` | Battle.net API sync — guild achievements, player achievements, categories |
+
+Methods that formerly relied on mutable state (`setGame()`, `setGameId()`,
+`setGuildId()`) now take `$game_id` as an explicit parameter, eliminating
+shared mutable state between the repository and sync concerns.
 
 **Character sync delegation chain:** bbGuild core's `character_sync` cron
 → `character_sync_handler::sync_character()`
@@ -262,13 +283,13 @@ services:
 
 | Directory | Owns | Depends on |
 |---|---|---|
-| `game/` | Plugin registration, API adapter, sync services, equipment parsing, emblem rendering, character metrics | `api/`, phpBB DI, bbGuild core interfaces |
+| `game/` | Plugin registration, API adapter, sync services (roster, activity, achievements, characters), equipment parsing, emblem rendering, achievement repository, character metrics | `api/`, `model/`, phpBB DI, bbGuild core interfaces |
 | `api/` | Battle.net HTTP layer: OAuth 2.0, endpoint wrappers, caching | phpBB `cache`, `curl` |
-| `controller/` | ACP sync AJAX, achievement browsing, asset serving, character stats/card | `game/`, `model/`, phpBB DI |
+| `controller/` | ACP sync AJAX, achievement browsing, asset serving, character stats/card | `game/`, phpBB DI |
 | `event/` | phpBB event hooks: player detail display, ACP config, main character block | `game/character_metrics`, phpBB `template` |
 | `sync/` | Bridges core's `character_sync_interface` to `wow_api` | `game/wow_api` |
-| `model/` | Achievement data model (read/write/sync achievement tables) | phpBB `dbal`, `cache` |
-| `portal/` | Portal blocks and player detail tabs | `game/wow_api`, `model/`, phpBB `template` |
+| `model/` | Achievement entity (properties, getters, setters — no DB or API logic) | — |
+| `portal/` | Portal blocks and player detail tabs | `game/achievement_repository`, phpBB `template` |
 | `cron/` | Scheduled guild roster + activity feed sync | `game/wow_api` |
 | `avatar/` | phpBB avatar driver — character portrait as forum avatar | phpBB avatar system |
 

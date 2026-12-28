@@ -14,7 +14,7 @@
 
 namespace avathar\bbguildwow\controller;
 
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_repository;
 use phpbb\db\driver\driver_interface;
 use phpbb\language\language;
 use phpbb\request\request;
@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 
 class achievement_controller
 {
-	/** @var achievement */
+	/** @var achievement_repository */
 	protected $achievement_model;
 
 	/** @var driver_interface */
@@ -53,7 +53,7 @@ class achievement_controller
 	protected $criteria_track_table;
 
 	public function __construct(
-		achievement $achievement_model,
+		achievement_repository $achievement_model,
 		driver_interface $db,
 		request $request,
 		language $language,

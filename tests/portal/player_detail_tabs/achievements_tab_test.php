@@ -15,7 +15,7 @@
 
 namespace avathar\bbguildwow\tests\portal\player_detail_tabs;
 
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_repository;
 use avathar\bbguildwow\portal\player_detail_tabs\achievements_tab;
 use PHPUnit\Framework\TestCase;
 
@@ -71,9 +71,8 @@ class achievements_tab_test extends TestCase
 			],
 		];
 
-		$model = $this->getMockBuilder(achievement::class)->disableOriginalConstructor()->getMock();
-		$model->expects($this->once())->method('setGameId')->with('wow');
-		$model->method('get_player_achievement_tree')->with(42)->willReturn($tree);
+		$model = $this->getMockBuilder(achievement_repository::class)->disableOriginalConstructor()->getMock();
+		$model->method('get_player_achievement_tree')->with('wow', 42)->willReturn($tree);
 
 		[$template, $recorder] = $this->make_recording_template();
 		$tab = new achievements_tab($model, $template, $this->make_language());
@@ -131,7 +130,7 @@ class achievements_tab_test extends TestCase
 			],
 		];
 
-		$model = $this->getMockBuilder(achievement::class)->disableOriginalConstructor()->getMock();
+		$model = $this->getMockBuilder(achievement_repository::class)->disableOriginalConstructor()->getMock();
 		$model->method('get_player_achievement_tree')->willReturn($tree);
 
 		[$template, $recorder] = $this->make_recording_template();
@@ -143,7 +142,7 @@ class achievements_tab_test extends TestCase
 
 	public function test_render_handles_an_empty_tree(): void
 	{
-		$model = $this->getMockBuilder(achievement::class)->disableOriginalConstructor()->getMock();
+		$model = $this->getMockBuilder(achievement_repository::class)->disableOriginalConstructor()->getMock();
 		$model->method('get_player_achievement_tree')->willReturn([]);
 
 		[$template, $recorder] = $this->make_recording_template();
@@ -157,7 +156,7 @@ class achievements_tab_test extends TestCase
 
 	public function test_is_available_only_for_wow(): void
 	{
-		$model = $this->getMockBuilder(achievement::class)->disableOriginalConstructor()->getMock();
+		$model = $this->getMockBuilder(achievement_repository::class)->disableOriginalConstructor()->getMock();
 		[$template] = $this->make_recording_template();
 		$tab = new achievements_tab($model, $template, $this->make_language());
 

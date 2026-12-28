@@ -4,34 +4,45 @@
  * @copyright (c) 2026 avathar.be
  * @license GNU General Public License, version 2 (GPL-2.0)
  *
- * Unit tests for achievement::set_player_achievements() (bbguildwow#44's
- * sync side) and the ensure_achievement_stubs() helper it shares with
- * setAchievements() (guild-level sync).
+ * Unit tests for achievement_sync::set_player_achievements() and
+ * achievement_repository::get_player_achievement_tree(). Split from
+ * the former model/achievement_test as part of #66.
  */
 
 namespace avathar\bbguildwow\tests\model;
 
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_sync;
+use avathar\bbguildwow\game\achievement_repository;
 use PHPUnit\Framework\TestCase;
 
 class achievement_test extends TestCase
 {
-	private function make_achievement($db): achievement
+	private function make_sync($db): achievement_sync
+	{
+		$cache = $this->getMockBuilder(\phpbb\cache\service::class)
+			->disableOriginalConstructor()->getMock();
+
+		return new achievement_sync(
+			$db, $cache,
+			'bb_achievement_track', 'bb_achievement', 'bb_achievement_rewards',
+			'bb_criteria_track', 'bb_achievement_criteria', 'bb_relations', 'bb_guild_wow',
+			'bb_achievement_category'
+		);
+	}
+
+	private function make_repository($db): achievement_repository
 	{
 		$cache = $this->getMockBuilder(\phpbb\cache\service::class)
 			->disableOriginalConstructor()->getMock();
 		$util = $this->getMockBuilder(\avathar\bbguild\model\admin\util::class)
 			->disableOriginalConstructor()->getMock();
 
-		$model = new achievement(
+		return new achievement_repository(
 			$db, $cache, $util,
 			'bb_achievement_track', 'bb_achievement', 'bb_achievement_rewards',
 			'bb_criteria_track', 'bb_achievement_criteria', 'bb_relations', 'bb_guild_wow',
 			'bb_achievement_category'
 		);
-		$model->setGameId('wow');
-
-		return $model;
 	}
 
 	public function test_set_player_achievements_deletes_old_rows_and_inserts_new_ones(): void
@@ -48,25 +59,23 @@ class achievement_test extends TestCase
 			return true;
 		});
 		$db->method('sql_escape')->willReturnArgument(0);
-		// ensure_achievement_stubs()'s catalog check: pretend achievement id
-		// 6 already exists, so only id 7 gets a stub row.
 		$db->method('sql_fetchrow')->willReturnOnConsecutiveCalls(array('id' => 6), false);
 		$db->method('sql_multi_insert')->willReturnCallback(function ($table, $rows) use (&$multi_insert_calls) {
 			$multi_insert_calls[] = array('table' => $table, 'rows' => $rows);
 		});
 
-		$model = $this->make_achievement($db);
+		$sync = $this->make_sync($db);
 
-		$result = $model->set_player_achievements(42, array('achievements' => array(
+		$result = $sync->set_player_achievements('wow', 42, array('achievements' => array(
 			array('achievement' => array('id' => 6, 'name' => 'Level 10'), 'completed_timestamp' => 1000),
-			array('achievement' => array('id' => 7, 'name' => 'Level 20'), 'completed_timestamp' => 0), // still in progress
+			array('achievement' => array('id' => 7, 'name' => 'Level 20'), 'completed_timestamp' => 0),
 		)));
 
 		$this->assertSame(array('success' => true, 'count' => 2), $result);
 		$this->assertStringContainsString('DELETE FROM bb_achievement_track', $deleted_sql);
 		$this->assertStringContainsString('WHERE player_id = 42', $deleted_sql);
 
-		$this->assertCount(2, $multi_insert_calls); // track rows, then catalog stubs
+		$this->assertCount(2, $multi_insert_calls);
 		$this->assertSame('bb_achievement_track', $multi_insert_calls[0]['table']);
 		$this->assertSame(
 			array(
@@ -77,7 +86,7 @@ class achievement_test extends TestCase
 		);
 
 		$this->assertSame('bb_achievement', $multi_insert_calls[1]['table']);
-		$this->assertCount(1, $multi_insert_calls[1]['rows']); // only id 7 was missing from the catalog
+		$this->assertCount(1, $multi_insert_calls[1]['rows']);
 		$this->assertSame(7, $multi_insert_calls[1]['rows'][0]['id']);
 		$this->assertSame('Level 20', $multi_insert_calls[1]['rows'][0]['title']);
 		$this->assertSame('wow', $multi_insert_calls[1]['rows'][0]['game_id']);
@@ -89,8 +98,8 @@ class achievement_test extends TestCase
 		$db->expects($this->never())->method('sql_query');
 		$db->expects($this->never())->method('sql_multi_insert');
 
-		$model = $this->make_achievement($db);
-		$result = $model->set_player_achievements(42, array('achievements' => array()));
+		$sync = $this->make_sync($db);
+		$result = $sync->set_player_achievements('wow', 42, array('achievements' => array()));
 
 		$this->assertSame(array('success' => false, 'count' => 0), $result);
 	}
@@ -110,22 +119,18 @@ class achievement_test extends TestCase
 			}
 		});
 
-		$model = $this->make_achievement($db);
-		$result = $model->set_player_achievements(42, array('achievements' => array(
-			array('completed_timestamp' => 1000), // no 'achievement' key at all
+		$sync = $this->make_sync($db);
+		$result = $sync->set_player_achievements('wow', 42, array('achievements' => array(
+			array('completed_timestamp' => 1000),
 		)));
 
 		$this->assertSame(array('success' => true, 'count' => 0), $result);
-		$this->assertNull($inserted_rows); // nothing valid to insert
+		$this->assertNull($inserted_rows);
 	}
 
 	/**
 	 * Routes each of get_player_achievement_tree()'s three queries
-	 * (category tree, per-category totals, completed rows) to its own
-	 * queued dataset by matching a distinctive SQL substring, rather
-	 * than assuming a fixed call order -- sql_fetchrow() then just
-	 * shifts off whichever dataset its own sql_query() call was routed
-	 * to (result "handles" here are just array keys, not real resources).
+	 * to its own queued dataset by matching a distinctive SQL substring.
 	 */
 	private function make_tree_db(array $categories, array $totals, array $completed): \PHPUnit\Framework\MockObject\MockObject
 	{
@@ -181,19 +186,18 @@ class achievement_test extends TestCase
 			array('id' => 204, 'title' => 'Mystery D', 'description' => '', 'points' => 5, 'icon' => '', 'category_id' => 0, 'achievements_completed' => 500),
 		);
 
-		$model = $this->make_achievement($this->make_tree_db($categories, $totals, $completed));
-		$tree = $model->get_player_achievement_tree(42);
+		$repo = $this->make_repository($this->make_tree_db($categories, $totals, $completed));
+		$tree = $repo->get_player_achievement_tree('wow', 42);
 
-		$this->assertCount(3, $tree); // Quests, Exploration, + synthetic Uncategorized
+		$this->assertCount(3, $tree);
 
 		$quests = $tree[0];
 		$this->assertSame(1, $quests['id']);
-		// Own (5/1/50/10) rolled up with Outland child's (3/1/30/5).
 		$this->assertSame(8, $quests['total_count']);
 		$this->assertSame(2, $quests['completed_count']);
 		$this->assertSame(80, $quests['total_points']);
 		$this->assertSame(15, $quests['earned_points']);
-		$this->assertSame(25, $quests['percent']); // 2/8
+		$this->assertSame(25, $quests['percent']);
 		$this->assertCount(1, $quests['achievements']);
 		$this->assertSame(201, $quests['achievements'][0]['id']);
 		$this->assertSame('Quest A', $quests['achievements'][0]['title']);
@@ -211,7 +215,7 @@ class achievement_test extends TestCase
 
 		$uncategorized = $tree[2];
 		$this->assertSame(0, $uncategorized['id']);
-		$this->assertSame('Uncategorized', $uncategorized['name']); // LANG_FALLBACK, no language set
+		$this->assertSame('Uncategorized', $uncategorized['name']);
 		$this->assertSame(1, $uncategorized['total_count']);
 		$this->assertSame('Mystery D', $uncategorized['achievements'][0]['title']);
 	}
@@ -222,8 +226,8 @@ class achievement_test extends TestCase
 			array('id' => 9, 'name' => 'Empty Category', 'parent_id' => 0, 'display_order' => 0),
 		);
 
-		$model = $this->make_achievement($this->make_tree_db($categories, array(), array()));
-		$tree = $model->get_player_achievement_tree(42);
+		$repo = $this->make_repository($this->make_tree_db($categories, array(), array()));
+		$tree = $repo->get_player_achievement_tree('wow', 42);
 
 		$this->assertSame(array(), $tree);
 	}

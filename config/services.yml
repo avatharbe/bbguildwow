@@ -96,7 +96,7 @@ services:
             - '@avathar.bbguildwow.equipment_parser'
         calls:
             - [set_language, ['@language']]
-            - [set_achievement_model, ['@avathar.bbguildwow.achievement']]
+            - [set_achievement_sync, ['@avathar.bbguildwow.achievement_sync']]
             - [set_credentials, ['@avathar.bbguildwow.api_credentials']]
 
     # --- Slim wow_api adapter ---
@@ -266,10 +266,29 @@ services:
 
     avathar.bbguildwow.achievement:
         class: avathar\bbguildwow\model\achievement
+
+    avathar.bbguildwow.achievement_repository:
+        class: avathar\bbguildwow\game\achievement_repository
         arguments:
             - '@dbal.conn'
             - '@cache'
             - '@avathar.bbguild.util'
+            - '%avathar.bbguildwow.tables.bb_achievement_track%'
+            - '%avathar.bbguildwow.tables.bb_achievement%'
+            - '%avathar.bbguildwow.tables.bb_achievement_rewards%'
+            - '%avathar.bbguildwow.tables.bb_criteria_track%'
+            - '%avathar.bbguildwow.tables.bb_achievement_criteria%'
+            - '%avathar.bbguildwow.tables.bb_relations_table%'
+            - '%avathar.bbguildwow.tables.bb_guild_wow%'
+            - '%avathar.bbguildwow.tables.bb_achievement_category%'
+        calls:
+            - [set_language, ['@language']]
+
+    avathar.bbguildwow.achievement_sync:
+        class: avathar\bbguildwow\game\achievement_sync
+        arguments:
+            - '@dbal.conn'
+            - '@cache'
             - '%avathar.bbguildwow.tables.bb_achievement_track%'
             - '%avathar.bbguildwow.tables.bb_achievement%'
             - '%avathar.bbguildwow.tables.bb_achievement_rewards%'
@@ -287,7 +306,7 @@ services:
     avathar.bbguildwow.achievement_sync_controller:
         class: avathar\bbguildwow\controller\achievement_sync_controller
         arguments:
-            - '@avathar.bbguildwow.achievement'
+            - '@avathar.bbguildwow.achievement_sync'
             - '@dbal.conn'
             - '@avathar.bbguild.log'
             - '@auth'
@@ -303,7 +322,7 @@ services:
     avathar.bbguildwow.achievement_controller:
         class: avathar\bbguildwow\controller\achievement_controller
         arguments:
-            - '@avathar.bbguildwow.achievement'
+            - '@avathar.bbguildwow.achievement_repository'
             - '@dbal.conn'
             - '@request'
             - '@language'
@@ -380,7 +399,7 @@ services:
     avathar.bbguildwow.player_detail_tab.achievements:
         class: avathar\bbguildwow\portal\player_detail_tabs\achievements_tab
         arguments:
-            - '@avathar.bbguildwow.achievement'
+            - '@avathar.bbguildwow.achievement_repository'
             - '@template'
             - '@language'
         tags:
@@ -398,7 +417,7 @@ services:
             - '%avathar.bbguildwow.tables.bb_achievement%'
             - '%avathar.bbguildwow.tables.bb_achievement_track%'
             - '%avathar.bbguildwow.tables.bb_guild_wow%'
-            - '@avathar.bbguildwow.achievement'
+            - '@avathar.bbguildwow.achievement_repository'
         tags:
             - { name: bbguild.portal.module }
 

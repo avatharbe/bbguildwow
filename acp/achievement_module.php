@@ -55,7 +55,9 @@ class achievement_module
 	public $mode;
 	public $auth;
 
-	public $achievement;
+	public $achievement_repo;
+	public $achievement_sync;
+	public $achievement_entity;
 
 	/**
 	 * @type guilds
@@ -109,8 +111,8 @@ class achievement_module
 
 		$this->moduleurl = 'i=-avathar-bbguildwow-acp-achievement_module&amp;';
 
-		// Get achievement service from container
-		$this->achievement = $phpbb_container->get('avathar.bbguildwow.achievement');
+		$this->achievement_repo = $phpbb_container->get('avathar.bbguildwow.achievement_repository');
+		$this->achievement_sync = $phpbb_container->get('avathar.bbguildwow.achievement_sync');
 
 		switch ($mode)
 		{
@@ -193,16 +195,15 @@ class achievement_module
 					}
 					else
 					{
-						$this->achievement->setGame($this->game, 0);
-						$this->achievement->id = $this->request->variable('achievement_id', 0);
-						$this->achievement->get_achievement();
+						$del_id = $this->request->variable('achievement_id', 0);
+						$this->achievement_entity = $this->achievement_repo->get_achievement($this->game->game_id, $del_id);
 						$s_hidden_fields = build_hidden_fields(
 							array(
 								'delete' => true ,
-								'del_achievement_id' => $this->achievement->id)
+								'del_achievement_id' => $del_id)
 						);
 
-						confirm_box(false, sprintf($this->user->lang['CONFIRM_DELETE_ACHIEVEMENT'], $this->achievement->getDescription()), $s_hidden_fields);
+						confirm_box(false, sprintf($this->user->lang['CONFIRM_DELETE_ACHIEVEMENT'], $this->achievement_entity ? $this->achievement_entity->getDescription() : ''), $s_hidden_fields);
 					}
 				}
 
@@ -220,9 +221,6 @@ class achievement_module
 	{
 		global $phpbb_admin_path, $phpEx;
 
-		// configure achievement service for this game
-		$this->achievement->setGame($this->game, 0);
-
 		// fill popup and set selected to default selection (exclude Guildless id=0)
 		$guildlist = $Guild->guildlist(1);
 		foreach ($guildlist as $g)
@@ -236,7 +234,7 @@ class achievement_module
 		}
 
 		$start    = $this->request->variable('start', 0, false);
-		$GuildAchievements = $this->achievement->get_tracked_achievements($start, $Guild->guildid, 0);
+		$GuildAchievements = $this->achievement_repo->get_tracked_achievements($start, $this->game->game_id, $Guild->guildid, 0);
 		$footcount_text   = sprintf($this->user->lang['ACHIEV_FOOTCOUNT'], $GuildAchievements[2]);
 
 		$modulename = 'i=-avathar-bbguildwow-acp-achievement_module&amp;mode=listachievements';
@@ -364,10 +362,9 @@ class achievement_module
 	 */
 	private function BuildTemplateAddEditAchievements($achievement_id)
 	{
-		$this->achievement->setGame($this->game, $achievement_id);
 		if ($achievement_id > 0)
 		{
-			$this->achievement->get_achievement();
+			$this->achievement_entity = $this->achievement_repo->get_achievement($this->game->game_id, $achievement_id);
 		}
 
 		// Game dropdown
@@ -399,7 +396,7 @@ class achievement_module
 			$this->template->assign_block_vars(
 				'faction_row', array (
 					'ID' => $faction['f_index'],
-					'SELECTED' => ( $faction_id == isset($this->achievement) ? $this->achievement->getFactionId() : 0) ? ' selected="selected"' : '',
+					'SELECTED' => ( $faction_id == isset($this->achievement_entity) ? $this->achievement_entity->getFactionId() : 0) ? ' selected="selected"' : '',
 					'VALUE' => $faction['faction_id'],
 					'NAME' => $faction['faction_name'],
 				)
@@ -410,9 +407,9 @@ class achievement_module
 			array(
 				'S_ADD'    => $achievement_id == 0 ? true : false,
 				'ID'    => $achievement_id,
-				'POINTS'    => ($achievement_id > 0 && isset($this->achievement)) ? $this->achievement->getPoints() : 0,
-				'TITLE'    => ($achievement_id > 0 && isset($this->achievement)) ? $this->achievement->getTitle() : '',
-				'DESCRIPTION'    => ($achievement_id > 0 && isset($this->achievement)) ? $this->achievement->getDescription() : '',
+				'POINTS'    => ($achievement_id > 0 && isset($this->achievement_entity)) ? $this->achievement_entity->getPoints() : 0,
+				'TITLE'    => ($achievement_id > 0 && isset($this->achievement_entity)) ? $this->achievement_entity->getTitle() : '',
+				'DESCRIPTION'    => ($achievement_id > 0 && isset($this->achievement_entity)) ? $this->achievement_entity->getDescription() : '',
 				'MSG_TITLE_EMPTY'           => $this->user->lang['FV_REQUIRED_TITLE'],
 				'MSG_DESCRIPTION_EMPTY'  => $this->user->lang['FV_REQUIRED_DESCRIPTION'],
 				'MSG_ID_EMPTY'           => $this->user->lang['FV_REQUIRED_ID'],
@@ -548,12 +545,11 @@ class achievement_module
 	 */
 	private function LoadAPIGuildachievements(guilds $Guild)
 	{
-		$this->achievement->setGame($this->game, 0);
-		$this->achievement->setGuildId($this->guild->guildid);
+		$this->achievement_sync->setEdition(\avathar\bbguildwow\game\wow_provider::edition_from_game_id($Guild->getGameId()));
 
 		try
 		{
-			$result = $this->achievement->setAchievements($Guild, $this->game);
+			$result = $this->achievement_sync->setAchievements($Guild, $this->game);
 		}
 		catch (\Exception $e)
 		{
@@ -575,11 +571,9 @@ class achievement_module
 	 */
 	private function SyncCategories()
 	{
-		$this->achievement->setGame($this->game, 0);
-
 		try
 		{
-			$result = $this->achievement->syncCategories($this->game);
+			$result = $this->achievement_sync->syncCategories($this->game);
 		}
 		catch (\Exception $e)
 		{

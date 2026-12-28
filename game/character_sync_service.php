@@ -14,7 +14,7 @@
 namespace avathar\bbguildwow\game;
 
 use avathar\bbguildwow\api\battlenet;
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_sync;
 use phpbb\language\language;
 
 class character_sync_service
@@ -34,8 +34,8 @@ class character_sync_service
 	/** @var language|null */
 	private $language;
 
-	/** @var achievement|null */
-	private $achievement_model;
+	/** @var achievement_sync|null */
+	private $achievement_sync;
 
 	/** @var api_credentials|null */
 	private $credentials;
@@ -58,9 +58,9 @@ class character_sync_service
 		$this->language = $language;
 	}
 
-	public function set_achievement_model(achievement $achievement_model): void
+	public function set_achievement_sync(achievement_sync $achievement_sync): void
 	{
-		$this->achievement_model = $achievement_model;
+		$this->achievement_sync = $achievement_sync;
 	}
 
 	public function set_credentials(api_credentials $credentials): void
@@ -832,14 +832,13 @@ class character_sync_service
 			return array('success' => false, 'error_code' => $error_code, 'stop_batch' => $http_code >= 500);
 		}
 
-		if ($this->achievement_model === null)
+		if ($this->achievement_sync === null)
 		{
 			unset($data);
 			return array('success' => false, 'error_code' => 'unknown', 'stop_batch' => true);
 		}
 
-		$this->achievement_model->setGameId('wow');
-		$result = $this->achievement_model->set_player_achievements((int) $player['player_id'], $data);
+		$result = $this->achievement_sync->set_player_achievements('wow', (int) $player['player_id'], $data);
 		unset($data);
 
 		return array('success' => $result['success'], 'error_code' => $result['success'] ? null : 'unknown', 'stop_batch' => false);

@@ -36,13 +36,13 @@ namespace avathar\bbguildwow\portal\player_detail_tabs;
 
 use avathar\bbguild\portal\player_detail_tab_interface;
 use avathar\bbguildwow\game\wow_provider;
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_repository;
 use phpbb\language\language;
 use phpbb\template\template;
 
 class achievements_tab implements player_detail_tab_interface
 {
-	/** @var achievement */
+	/** @var achievement_repository */
 	protected $achievement_model;
 
 	/** @var template */
@@ -51,7 +51,7 @@ class achievements_tab implements player_detail_tab_interface
 	/** @var language */
 	protected $language;
 
-	public function __construct(achievement $achievement_model, template $template, language $language)
+	public function __construct(achievement_repository $achievement_model, template $template, language $language)
 	{
 		$this->achievement_model = $achievement_model;
 		$this->template = $template;
@@ -80,10 +80,9 @@ class achievements_tab implements player_detail_tab_interface
 
 	public function render(int $player_id): ?string
 	{
-		$this->achievement_model->setGameId('wow');
 		$this->language->add_lang('wow', 'avathar/bbguildwow');
 
-		$tree = array_map(array($this, 'format_node'), $this->achievement_model->get_player_achievement_tree($player_id));
+		$tree = array_map(array($this, 'format_node'), $this->achievement_model->get_player_achievement_tree('wow', $player_id));
 
 		$this->template->assign_vars(array(
 			'WOW_ACHIEVEMENT_COUNT'  => array_sum(array_column($tree, 'COMPLETED_COUNT')),

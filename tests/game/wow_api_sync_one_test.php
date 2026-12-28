@@ -15,7 +15,7 @@ use avathar\bbguildwow\game\equipment_parser;
 use avathar\bbguildwow\api\battlenet;
 use avathar\bbguildwow\api\battlenet_character;
 use avathar\bbguildwow\api\battlenet_static_data;
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_sync;
 
 /**
  * Test subclass that returns a scripted consume() response instead of
@@ -367,7 +367,7 @@ class wow_api_sync_one_test extends TestCase
 
 	// ── sync_one_achievements() ─────────────────────────────
 
-	public function test_sync_one_achievements_success_delegates_to_achievement_model(): void
+	public function test_sync_one_achievements_success_delegates_to_achievement_sync(): void
 	{
 		$response_data = array('achievements' => array(
 			array('achievement' => array('id' => 6, 'name' => 'Level 10'), 'completed_timestamp' => 1000),
@@ -377,13 +377,13 @@ class wow_api_sync_one_test extends TestCase
 			'response_headers' => array('http_code' => 200),
 		);
 
-		$achievement_model = $this->getMockBuilder(achievement::class)
+		$achievement_sync = $this->getMockBuilder(achievement_sync::class)
 			->disableOriginalConstructor()->getMock();
-		$achievement_model->expects($this->once())->method('set_player_achievements')
-			->with(42, $response_data)
+		$achievement_sync->expects($this->once())->method('set_player_achievements')
+			->with('wow', 42, $response_data)
 			->willReturn(array('success' => true, 'count' => 1));
 
-		$this->service->set_achievement_model($achievement_model);
+		$this->service->set_achievement_sync($achievement_sync);
 
 		$player = array('player_id' => 42, 'player_name' => 'Sajaki', 'player_realm' => 'argent-dawn');
 		$result = $this->service->sync_one_achievements($player, $this->battlenet);
@@ -391,9 +391,9 @@ class wow_api_sync_one_test extends TestCase
 		$this->assertSame(array('success' => true, 'error_code' => null, 'stop_batch' => false), $result);
 	}
 
-	public function test_sync_one_achievements_without_achievement_model_stops_batch(): void
+	public function test_sync_one_achievements_without_achievement_sync_stops_batch(): void
 	{
-		// set_achievement_model() was never called (misconfiguration) --
+		// set_achievement_sync() was never called (misconfiguration) --
 		// must not fatal on a null method call, and must stop the whole
 		// batch rather than repeat the same failure for every player.
 		$this->character->scripted_response = array(

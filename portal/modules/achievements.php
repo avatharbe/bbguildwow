@@ -13,7 +13,7 @@
 namespace avathar\bbguildwow\portal\modules;
 
 use avathar\bbguild\portal\modules\module_base;
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_repository;
 use phpbb\config\config;
 use phpbb\controller\helper;
 use phpbb\db\driver\driver_interface;
@@ -47,8 +47,8 @@ class achievements extends module_base
 	/** @var string */
 	protected string $guild_wow_table;
 
-	/** @var achievement */
-	protected achievement $achievement_model;
+	/** @var achievement_repository */
+	protected achievement_repository $achievement_model;
 
 	public function __construct(
 		config $config,
@@ -58,7 +58,7 @@ class achievements extends module_base
 		string $achievement_table,
 		string $achievement_track_table,
 		string $guild_wow_table,
-		achievement $achievement_model
+		achievement_repository $achievement_model
 	)
 	{
 		$this->config = $config;

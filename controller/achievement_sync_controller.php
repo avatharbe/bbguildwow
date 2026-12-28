@@ -14,7 +14,7 @@
 namespace avathar\bbguildwow\controller;
 
 use avathar\bbguildwow\game\api_credentials;
-use avathar\bbguildwow\model\achievement;
+use avathar\bbguildwow\game\achievement_sync;
 use avathar\bbguildwow\game\wow_api;
 use avathar\bbguildwow\game\wow_provider;
 use avathar\bbguild\model\admin\log;
@@ -28,8 +28,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 
 class achievement_sync_controller
 {
-	/** @var achievement */
-	protected $achievement;
+	/** @var achievement_sync */
+	protected $achievement_sync;
 
 	/** @var driver_interface */
 	protected $db;
@@ -65,7 +65,7 @@ class achievement_sync_controller
 	protected $achievement_track_table;
 
 	public function __construct(
-		achievement $achievement,
+		achievement_sync $achievement_sync,
 		driver_interface $db,
 		log $bbguildlog,
 		auth $auth,
@@ -79,7 +79,7 @@ class achievement_sync_controller
 		string $achievement_track_table
 	)
 	{
-		$this->achievement = $achievement;
+		$this->achievement_sync = $achievement_sync;
 		$this->db = $db;
 		$this->bbguildlog = $bbguildlog;
 		$this->auth = $auth;
@@ -145,13 +145,11 @@ class achievement_sync_controller
 			return $guild;
 		}
 
-		$this->achievement->setGame($game, 0);
-		$this->achievement->setGuildId($guild_id);
-		$this->achievement->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
+		$this->achievement_sync->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
 
 		try
 		{
-			$sync_result = $this->achievement->syncCategories($game);
+			$sync_result = $this->achievement_sync->syncCategories($game);
 		}
 		catch (\Exception $e)
 		{
@@ -219,13 +217,11 @@ class achievement_sync_controller
 			return $guild;
 		}
 
-		$this->achievement->setGame($game, 0);
-		$this->achievement->setGuildId($guild_id);
-		$this->achievement->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
+		$this->achievement_sync->setEdition(wow_provider::edition_from_game_id($guild->getGameId()));
 
 		try
 		{
-			$sync_result = $this->achievement->setAchievements($guild, $game);
+			$sync_result = $this->achievement_sync->setAchievements($guild, $game);
 		}
 		catch (\Exception $e)
 		{
