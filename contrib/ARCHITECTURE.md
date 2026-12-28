@@ -142,6 +142,8 @@ interface game_api_interface
 }
 ```
 
+The WoW plugin's `wow_api` implements this interface. It acts as a slim adapter (~600 LOC) that keeps the 8-method contract surface and delegates internally to 5 focused service classes (`roster_sync`, `activity_sync`, `character_sync_service`, `equipment_parser`, `emblem_renderer`) — see [wow_api Delegation Architecture](#wow_api-delegation-architecture) below. All controllers, cron tasks and event listeners interact only with `wow_api`; the service classes are an internal concern.
+
 ### Optional: `character_sync_interface`
 
 Implement this for per-character background sync via bbGuild core's `character_sync` cron:
@@ -154,7 +156,7 @@ interface character_sync_interface
 }
 ```
 
-Tag with `bbguild.character_sync`. The WoW plugin's `sync/character_sync_handler.php` implements this, delegating to `wow_api::sync_character()`.
+Tag with `bbguild.character_sync`. The WoW plugin's `sync/character_sync_handler.php` implements this, delegating to `wow_api::sync_character()` which in turn delegates to `character_sync_service::sync_character()`.
 
 ### Optional: `player_detail_tab_interface`
 
