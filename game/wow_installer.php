@@ -50,6 +50,7 @@ class wow_installer extends abstract_game_install
 	private const FOREVER_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 95, 96];
 	private const CLASSIC_PROG_RACE_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 22];
 
+	/** @return int[]|null Allowed class IDs for this edition, or null for retail (all classes). */
 	private function allowed_class_ids(): ?array
 	{
 		switch ($this->edition)
@@ -65,6 +66,7 @@ class wow_installer extends abstract_game_install
 		}
 	}
 
+	/** @return int[]|null Allowed race IDs for this edition, or null for retail (all races). */
 	private function allowed_race_ids(): ?array
 	{
 		switch ($this->edition)
