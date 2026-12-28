@@ -52,29 +52,33 @@ as independent games while they share a single `wow_api` adapter and a
 single set of Battle.net API credentials (stored in phpBB config keys,
 edition-independent).
 
-```
-┌──────────────────────────────────────────┐
-│            phpBB DI Container            │
-│                                          │
-│  ┌────────────────────────────────────┐  │
-│  │          game_registry             │  │
-│  │       (service_collection)         │  │
-│  │                                    │  │
-│  │  ┌──────────────────────────────┐  │  │
-│  │  │ wow_provider (retail)        │◄─┼──┼── avathar/bbguildwow
-│  │  │ tag: bbguild.game_provider   │  │  │
-│  │  │ game_id: 'wow'               │  │  │
-│  │  └──────────────────────────────┘  │  │
-│  │  ┌──────────────────────────────┐  │  │
-│  │  │ wow_provider (forever)       │◄─┼──┼── avathar/bbguildwow
-│  │  │ tag: bbguild.game_provider   │  │  │
-│  │  │ game_id: 'wow_forever'       │  │  │
-│  │  └──────────────────────────────┘  │  │
-│  │        ... classic_era, classic_prog, classic_ann  │
-│  └────────────────────────────────────┘  │
-│                                          │
-│           avathar/bbguild (core)         │
-└──────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph wow["bbguildwow"]
+        CREDS[api_credentials<br/>phpBB config keys]
+        WP_R["wow_provider<br/>game_id: 'wow'"]
+        WP_F["wow_provider<br/>game_id: 'wow_forever'"]
+        WP_CE["wow_provider<br/>game_id: 'wow_classic_era'"]
+        WP_CP["wow_provider<br/>game_id: 'wow_classic_prog'"]
+        WP_CA["wow_provider<br/>game_id: 'wow_classic_ann'"]
+        WAPI[wow_api]
+        CSH[character_sync_handler]
+    end
+    subgraph core["bbGuild core"]
+        GR[game_registry]
+        CSR[character_sync_registry]
+    end
+    subgraph ext["Battle.net API"]
+        BNET[OAuth 2.0 endpoints]
+    end
+    WP_R -- tagged --> GR
+    WP_F -- tagged --> GR
+    WP_CE -- tagged --> GR
+    WP_CP -- tagged --> GR
+    WP_CA -- tagged --> GR
+    CSH -- tagged --> CSR
+    CREDS --> WAPI
+    WAPI --> BNET
 ```
 
 ### External interfaces
@@ -169,22 +173,25 @@ character sync handler). It accepts only the dependencies it uses directly
 (`cache`, `db`, `guild_wow_table`) and receives 5 focused service classes
 via setter injection:
 
-```
-                    ┌─────────────────────────────────┐
-                    │          wow_api (~600 LOC)      │
-                    │  game_api_interface adapter      │
-                    │  fetch_*, create_battlenet(),    │
-                    │  to_slug(), static game data     │
-                    └────────────┬────────────────────┘
-                                 │ delegates via setter injection
-         ┌───────────┬───────────┼───────────┬───────────┐
-         ▼           ▼           ▼           ▼           ▼
-   ┌───────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐
-   │ roster    │ │ activity │ │ character│ │equipment │ │ emblem   │
-   │ _sync     │ │ _sync    │ │ _sync    │ │ _parser  │ │ _renderer│
-   │           │ │          │ │ _service │ │          │ │          │
-   │ ~350 LOC  │ │ ~170 LOC │ │ ~700 LOC │ │ ~230 LOC │ │ ~110 LOC │
-   └───────────┘ └──────────┘ └──────────┘ └──────────┘ └──────────┘
+```mermaid
+flowchart TD
+    WAPI["wow_api (~600 LOC)<br/>game_api_interface adapter<br/>fetch_*, to_slug(), static data"]
+    CREDS["api_credentials<br/>phpBB config keys"]
+    RS["roster_sync<br/>~350 LOC"]
+    AS["activity_sync<br/>~170 LOC"]
+    CSS["character_sync_service<br/>~700 LOC"]
+    EP["equipment_parser<br/>~230 LOC"]
+    ER["emblem_renderer<br/>~110 LOC"]
+
+    CREDS -- set_credentials --> WAPI
+    CREDS -- set_credentials --> CSS
+    CREDS -- set_credentials --> EP
+    CREDS -- set_credentials --> ER
+    WAPI -- set_roster_sync --> RS
+    WAPI -- set_activity_sync --> AS
+    WAPI -- set_character_sync_service --> CSS
+    WAPI -- set_equipment_parser --> EP
+    WAPI -- set_emblem_renderer --> ER
 ```
 
 Each service class owns its own dependencies and can be tested
@@ -351,11 +358,62 @@ Follows the same squashing convention as bbGuild core (see core's
 schedule, independently of each other and independently per guild — one
 guild's or one concern's failure doesn't block the rest.
 
+```mermaid
+sequenceDiagram
+    participant Cron as phpBB cron
+    participant Task as sync_guild
+    participant Creds as api_credentials
+    participant API as wow_api
+    participant BNet as Battle.net API
+
+    Cron->>Task: is_runnable() / should_run()
+    Cron->>Task: run()
+    Task->>Creds: is_configured()
+    alt not configured
+        Task->>Task: log error, finish
+    else configured
+        loop each WoW guild
+            Task->>API: fetch_guild_data(name, realm, region)
+            API->>BNet: GET /guild/{realm}/{name}
+            BNet-->>API: roster JSON
+            API-->>Task: member data
+            Task->>API: sync_guild_members(members, guild_id)
+            Task->>API: fetch_guild_activity(name, realm, region, edition)
+            API->>BNet: GET /guild/{realm}/{name}/activity
+            BNet-->>API: activity JSON
+            API-->>Task: activities
+            Task->>API: sync_guild_activity(guild_id, activities)
+        end
+        Task->>Task: finish_run(summary)
+    end
+```
+
 ### Character sync (cron)
 
 Per-character profile refresh (ilvl/spec/portrait) is deliberately **not**
 part of guild sync — it's bbGuild core's separate `character_sync` cron
 via `sync/character_sync_handler.php`, to avoid double-syncing.
+
+```mermaid
+sequenceDiagram
+    participant Core as core character_sync cron
+    participant Handler as character_sync_handler
+    participant CSS as character_sync_service
+    participant Creds as api_credentials
+    participant BNet as Battle.net API
+
+    Core->>Handler: sync_character(player_row)
+    Handler->>CSS: sync_character(player_row)
+    CSS->>Creds: is_configured()
+    CSS->>Creds: create_battlenet(...)
+    Creds-->>CSS: battlenet instance
+    CSS->>BNet: sync_one_specs(player, api)
+    CSS->>BNet: sync_one_profile(player, api)
+    CSS->>BNet: sync_one_equipment(player, api)
+    CSS->>BNet: sync_one_portrait(player, api)
+    CSS-->>Handler: true/false
+    Handler-->>Core: true/false
+```
 
 ### ACP batch sync
 
@@ -363,6 +421,25 @@ The ACP sync buttons (roster, specs, portraits, equipment, achievements)
 trigger AJAX endpoints that iterate over all guild characters in a single
 PHP request, calling `sync_one_*` methods on `character_sync_service`.
 JS polls a progress endpoint and updates a progress bar.
+
+```mermaid
+sequenceDiagram
+    participant Admin as ACP browser
+    participant Ctrl as portrait_controller /<br/>achievement_sync_controller
+    participant Creds as api_credentials
+    participant CSS as character_sync_service
+    participant BNet as Battle.net API
+
+    Admin->>Ctrl: AJAX POST (hash verified)
+    Ctrl->>Creds: is_configured()
+    loop each guild character
+        Ctrl->>CSS: sync_one_*(player, api)
+        CSS->>BNet: API call
+        BNet-->>CSS: response
+        CSS-->>Ctrl: result
+    end
+    Ctrl-->>Admin: JSON progress / completion
+```
 
 ## 8. Crosscutting Concepts
 
