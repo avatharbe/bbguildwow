@@ -808,3 +808,61 @@ h3.category {
     }
 }
 
+/* PvP bracket cards (#23) */
+.pvp-brackets {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.pvp-bracket-card {
+    flex: 1 1 160px;
+    max-width: 220px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 14px;
+    text-align: center;
+}
+
+.pvp-bracket-header {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #a0a0a0;
+    margin-bottom: 6px;
+}
+
+.pvp-bracket-rating {
+    font-size: 28px;
+    font-weight: 700;
+    color: #f8b700;
+    margin-bottom: 6px;
+}
+
+.pvp-bracket-record {
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.pvp-bracket-record .pvp-wins {
+    color: #4caf50;
+}
+
+.pvp-bracket-record .pvp-losses {
+    color: #f44336;
+}
+
+.pvp-bracket-winrate {
+    font-size: 12px;
+    color: #a0a0a0;
+}
+
+.pvp-bracket-weekly {
+    font-size: 11px;
+    color: #888;
+    margin-top: 4px;
+}
+

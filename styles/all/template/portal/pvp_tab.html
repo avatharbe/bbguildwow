@@ -6,7 +6,29 @@
 			<dt>{{ lang('WOW_HONOR_LEVEL') }}:</dt>
 			<dd>{{ WOW_PVP_HONOR_LEVEL }}</dd>
 		</dl>
-		{% else %}
+		{% endif %}
+
+		{% if S_WOW_PVP_HAS_BRACKETS %}
+		<div class="pvp-brackets">
+			{% for bracket in loops.pvp_bracket %}
+			<div class="pvp-bracket-card">
+				<div class="pvp-bracket-header">{{ bracket.BRACKET_LABEL }}</div>
+				<div class="pvp-bracket-rating">{{ bracket.RATING }}</div>
+				<div class="pvp-bracket-record">
+					<span class="pvp-wins">{{ bracket.SEASON_WON }}W</span>
+					<span class="pvp-sep"> - </span>
+					<span class="pvp-losses">{{ bracket.SEASON_LOST }}L</span>
+				</div>
+				{% if bracket.SEASON_PLAYED > 0 %}
+				<div class="pvp-bracket-winrate">{{ bracket.WINRATE }}% {{ lang('WOW_PVP_WIN_RATE') }}</div>
+				{% endif %}
+				{% if bracket.WEEKLY_WON > 0 or bracket.WEEKLY_LOST > 0 %}
+				<div class="pvp-bracket-weekly">{{ lang('WOW_PVP_WEEKLY') }}: {{ bracket.WEEKLY_WON }}W - {{ bracket.WEEKLY_LOST }}L</div>
+				{% endif %}
+			</div>
+			{% endfor %}
+		</div>
+		{% elseif WOW_PVP_HONOR_LEVEL == 0 %}
 		<p>{{ lang('WOW_PVP_NO_DATA') }}</p>
 		{% endif %}
 	</fieldset>

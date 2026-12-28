@@ -509,7 +509,7 @@ class wow_api implements game_api_interface
 		}
 
 		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
-		$data = $api->character->getMythicKeystoneProfile(self::to_slug($realm), $name);
+		$data = $api->character->getCharacterMythicKeystoneProfile(self::to_slug($realm), $name);
 		unset($api);
 
 		if (isset($data['response']) && !isset($data['response']['code']))
@@ -537,7 +537,36 @@ class wow_api implements game_api_interface
 		}
 
 		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
-		$data = $api->character->getPvPSummary(self::to_slug($realm), $name);
+		$data = $api->character->getCharacterPvPSummary(self::to_slug($realm), $name);
+		unset($api);
+
+		if (isset($data['response']) && !isset($data['response']['code']))
+		{
+			return $data['response'];
+		}
+
+		return false;
+	}
+
+	/**
+	 * Fetch a single PvP bracket for a character.
+	 *
+	 * @param string $name      Character name
+	 * @param string $realm     Realm name (slugified internally)
+	 * @param string $region    API region (us, eu, kr, tw)
+	 * @param string $edition   WoW edition
+	 * @param string $bracket   Bracket id: 2v2, 3v3, rbg, shuffle
+	 * @return array|false      Bracket data, or false on failure/404
+	 */
+	public function fetch_pvp_bracket(string $name, string $realm, string $region, string $edition, string $bracket)
+	{
+		if (!$this->credentials || !$this->credentials->is_configured())
+		{
+			return false;
+		}
+
+		$api = $this->credentials->create_battlenet('character', $region, 3600, $edition);
+		$data = $api->character->getCharacterPvPBracket(self::to_slug($realm), $name, $bracket);
 		unset($api);
 
 		if (isset($data['response']) && !isset($data['response']['code']))

@@ -133,6 +133,19 @@ class battlenet_character extends battlenet_resource
 	}
 
 	/**
+	 * Fetch a specific PvP bracket (2v2, 3v3, rbg, shuffle).
+	 *
+	 * @param string $realm_slug     Lowercase hyphenated realm slug
+	 * @param string $character_name Lowercase character name
+	 * @param string $bracket        Bracket id: 2v2, 3v3, rbg, shuffle
+	 * @return array
+	 */
+	public function getCharacterPvPBracket(string $realm_slug, string $character_name, string $bracket): array
+	{
+		return $this->consume($this->build_character_path($realm_slug, $character_name) . '/pvp-bracket/' . $bracket, array());
+	}
+
+	/**
 	 * Fetch character achievements (completed achievements + criteria
 	 * progress). Same response shape as the guild achievements endpoint
 	 * (achievement::setAchievements() parses that one) — a top-level

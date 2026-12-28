@@ -257,6 +257,33 @@ class character_stats_controller
 			$honor_level = (int) $raw_pvp['honor_level'];
 		}
 
-		return array('honor_level' => $honor_level);
+		$brackets = array();
+		foreach (array('2v2', '3v3', 'rbg') as $bracket_id)
+		{
+			try
+			{
+				$raw = $this->wow_api->fetch_pvp_bracket($name, $realm, $region, $edition, $bracket_id);
+				if ($raw && isset($raw['rating']))
+				{
+					$season_won = (int) ($raw['season_match_statistics']['won'] ?? 0);
+					$season_lost = (int) ($raw['season_match_statistics']['lost'] ?? 0);
+					$season_played = $season_won + $season_lost;
+					$brackets[$bracket_id] = array(
+						'rating'        => (int) $raw['rating'],
+						'season_won'    => $season_won,
+						'season_lost'   => $season_lost,
+						'season_played' => $season_played,
+						'winrate'       => ($season_played > 0) ? round(($season_won / $season_played) * 100) : 0,
+						'weekly_won'    => (int) ($raw['weekly_match_statistics']['won'] ?? 0),
+						'weekly_lost'   => (int) ($raw['weekly_match_statistics']['lost'] ?? 0),
+					);
+				}
+			}
+			catch (\Throwable $e)
+			{
+			}
+		}
+
+		return array('honor_level' => $honor_level, 'brackets' => $brackets);
 	}
 }
