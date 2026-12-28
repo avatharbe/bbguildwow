@@ -71,6 +71,17 @@ class character_sync_handler implements character_sync_interface
 	/**
 	 * {@inheritdoc}
 	 */
+	public function get_supported_game_ids(): array
+	{
+		return array_map(
+			[wow_provider::class, 'game_id_for_edition'],
+			array_keys(wow_provider::EDITION_LEVEL_CAP)
+		);
+	}
+
+	/**
+	 * {@inheritdoc}
+	 */
 	public function sync_character(array $player_row): bool
 	{
 		$success = $this->wow_api->sync_character($player_row);

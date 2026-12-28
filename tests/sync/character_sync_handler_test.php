@@ -77,6 +77,19 @@ class character_sync_handler_test extends TestCase
 		$this->assertSame('wow', $handler->get_game_id());
 	}
 
+	public function test_get_supported_game_ids_covers_all_editions(): void
+	{
+		$handler = $this->get_handler();
+		$ids = $handler->get_supported_game_ids();
+
+		$this->assertContains('wow', $ids);
+		$this->assertContains('wow_forever', $ids);
+		$this->assertContains('wow_classic_era', $ids);
+		$this->assertContains('wow_classic_prog', $ids);
+		$this->assertContains('wow_classic_ann', $ids);
+		$this->assertCount(5, $ids);
+	}
+
 	public function test_sync_character_delegates_player_row_to_wow_api(): void
 	{
 		$handler = $this->get_handler();
