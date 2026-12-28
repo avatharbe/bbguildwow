@@ -70,6 +70,14 @@ class character_sync_service
 
 	// ───────── Batch sync methods (ACP-triggered, time-budgeted) ─────────
 
+	/**
+	 * Batch-sync character portraits for a guild from Battle.net.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Counts: synced, failed, skipped, stop_batch
+	 */
 	public function sync_portraits(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		global $phpbb_root_path, $phpbb_container;
@@ -162,6 +170,14 @@ class character_sync_service
 		return array('success' => true, 'message' => $message, 'count' => $fetched, 'errors' => $errors);
 	}
 
+	/**
+	 * Batch-sync character specializations for a guild from Battle.net.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Counts: synced, failed, skipped, stop_batch
+	 */
 	public function sync_specs(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		$sql = 'SELECT player_id, player_name, player_realm
@@ -243,6 +259,14 @@ class character_sync_service
 		return array('success' => true, 'message' => $message, 'count' => $fetched, 'errors' => $errors);
 	}
 
+	/**
+	 * Batch-sync character equipment for a guild from Battle.net.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Counts: synced, failed, skipped, stop_batch
+	 */
 	public function sync_equipment(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		global $phpbb_container;
@@ -332,6 +356,14 @@ class character_sync_service
 		return array('success' => true, 'message' => $message, 'count' => $fetched, 'errors' => $errors);
 	}
 
+	/**
+	 * Batch-sync character achievements for a guild from Battle.net.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Counts: synced, failed, skipped, stop_batch
+	 */
 	public function sync_achievements(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		global $phpbb_container;
@@ -815,6 +847,7 @@ class character_sync_service
 
 	// ───────── Private helpers ─────────
 
+	/** @return string Localised error label for an API error code or status key */
 	private function error_label($code): string
 	{
 		$keys = array(
@@ -837,6 +870,7 @@ class character_sync_service
 		return $this->lang('WOW_API_ERR_HTTP_CODE', $code);
 	}
 
+	/** @return string Relative path to the saved portrait, or empty string on failure */
 	private function download_portrait(string $url, string $portrait_dir, string $portrait_rel, int $player_id): string
 	{
 		$image_data = @file_get_contents($url);
@@ -856,6 +890,7 @@ class character_sync_service
 		return $portrait_rel . $filename;
 	}
 
+	/** Create a directory if it doesn't exist (best-effort). */
 	private function ensure_dir(string $dir): void
 	{
 		if ($this->filesystem->exists($dir))
@@ -873,6 +908,7 @@ class character_sync_service
 		}
 	}
 
+	/** @return bool True if the file was written successfully */
 	private function write_file(string $path, string $content): bool
 	{
 		try

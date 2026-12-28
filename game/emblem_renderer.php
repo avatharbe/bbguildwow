@@ -271,6 +271,7 @@ class emblem_renderer
 		return ($img !== false) ? $img : false;
 	}
 
+	/** Create a directory if it doesn't exist (best-effort). */
 	private function ensure_dir(string $dir): void
 	{
 		if ($this->filesystem->exists($dir))
@@ -288,6 +289,7 @@ class emblem_renderer
 		}
 	}
 
+	/** @return bool True if the file was written successfully */
 	private function write_file(string $path, string $content): bool
 	{
 		try
