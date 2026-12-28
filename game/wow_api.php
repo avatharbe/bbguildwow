@@ -408,6 +408,15 @@ class wow_api implements game_api_interface
 
 	// ───────── Character fetch methods (WoW-specific, not in interface) ─────────
 
+	/**
+	 * Fetch a character's combat statistics from the Battle.net API.
+	 *
+	 * @param string $name      Character name
+	 * @param string $realm     Realm name (slugified internally)
+	 * @param string $region    API region (us, eu, kr, tw)
+	 * @param string $edition   WoW edition: retail, forever, classic_era, classic_prog, classic_ann
+	 * @return array|false      Statistics data, or false on failure
+	 */
 	public function fetch_character_stats(string $name, string $realm, string $region, string $edition = 'retail')
 	{
 		if (!$this->credentials || !$this->credentials->is_configured())
@@ -427,6 +436,15 @@ class wow_api implements game_api_interface
 		return false;
 	}
 
+	/**
+	 * Fetch a character's professions from the Battle.net API.
+	 *
+	 * @param string $name      Character name
+	 * @param string $realm     Realm name (slugified internally)
+	 * @param string $region    API region (us, eu, kr, tw)
+	 * @param string $edition   WoW edition
+	 * @return array|false      Professions data, or false on failure
+	 */
 	public function fetch_character_professions(string $name, string $realm, string $region, string $edition = 'retail')
 	{
 		if (!$this->credentials || !$this->credentials->is_configured())
@@ -446,6 +464,15 @@ class wow_api implements game_api_interface
 		return false;
 	}
 
+	/**
+	 * Fetch a character's talent specializations from the Battle.net API.
+	 *
+	 * @param string $name      Character name
+	 * @param string $realm     Realm name (slugified internally)
+	 * @param string $region    API region (us, eu, kr, tw)
+	 * @param string $edition   WoW edition
+	 * @return array|false      Specialization data, or false on failure
+	 */
 	public function fetch_character_talents(string $name, string $realm, string $region, string $edition = 'retail')
 	{
 		if (!$this->credentials || !$this->credentials->is_configured())
@@ -465,6 +492,15 @@ class wow_api implements game_api_interface
 		return false;
 	}
 
+	/**
+	 * Fetch a character's Mythic Keystone profile from the Battle.net API.
+	 *
+	 * @param string $name      Character name
+	 * @param string $realm     Realm name (slugified internally)
+	 * @param string $region    API region (us, eu, kr, tw)
+	 * @param string $edition   WoW edition
+	 * @return array|false      Mythic+ data, or false on failure
+	 */
 	public function fetch_mythic_keystone_profile(string $name, string $realm, string $region, string $edition = 'retail')
 	{
 		if (!$this->credentials || !$this->credentials->is_configured())
@@ -484,6 +520,15 @@ class wow_api implements game_api_interface
 		return false;
 	}
 
+	/**
+	 * Fetch a character's PvP summary from the Battle.net API.
+	 *
+	 * @param string $name      Character name
+	 * @param string $realm     Realm name (slugified internally)
+	 * @param string $region    API region (us, eu, kr, tw)
+	 * @param string $edition   WoW edition
+	 * @return array|false      PvP data, or false on failure
+	 */
 	public function fetch_pvp_summary(string $name, string $realm, string $region, string $edition = 'retail')
 	{
 		if (!$this->credentials || !$this->credentials->is_configured())
@@ -505,36 +550,75 @@ class wow_api implements game_api_interface
 
 	// ───────── Sync delegates (to character_sync_service) ─────────
 
+	/**
+	 * Batch-sync portraits for all characters in a guild.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Sync result with counts (synced, failed, skipped)
+	 */
 	public function sync_portraits(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		return $this->character_sync_service->sync_portraits($guild_id, $region, $edition);
 	}
 
+	/**
+	 * Batch-sync specialization data for all characters in a guild.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Sync result with counts
+	 */
 	public function sync_specs(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		return $this->character_sync_service->sync_specs($guild_id, $region, $edition);
 	}
 
+	/**
+	 * Batch-sync equipment for all characters in a guild.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Sync result with counts
+	 */
 	public function sync_equipment(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		return $this->character_sync_service->sync_equipment($guild_id, $region, $edition);
 	}
 
+	/**
+	 * Batch-sync achievements for all characters in a guild.
+	 *
+	 * @param int    $guild_id  Guild ID
+	 * @param string $region    API region
+	 * @param string $edition   WoW edition
+	 * @return array            Sync result with counts
+	 */
 	public function sync_achievements(int $guild_id, string $region, string $edition = 'retail'): array
 	{
 		return $this->character_sync_service->sync_achievements($guild_id, $region, $edition);
 	}
 
-	/*
-	 * Sync character delegate
+	/**
+	 * Sync a single character's profile, equipment, and portrait.
+	 * Delegates to character_sync_service.
+	 *
+	 * @param array $player_row  Row from bb_players
+	 * @return bool              True if all sync steps succeeded
 	 */
 	public function sync_character(array $player_row): bool
 	{
 		return $this->character_sync_service->sync_character($player_row);
 	}
 
-	/*
-	 * Equipment parser delegate
+	/**
+	 * Parse a single equipped item from the Battle.net equipment response.
+	 *
+	 * @param array $item  Raw item data from the API
+	 * @return array       Parsed item with name, slot, level, quality, enchants, gems, bonuses
 	 */
 	public function parse_equipped_item(array $item): array
 	{
